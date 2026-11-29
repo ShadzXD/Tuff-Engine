@@ -2721,8 +2721,7 @@ class PlayState extends MusicBeatState {
 		TransitionableState.skipNextTransIn = false;
 
 		// MusicBeatState.switchState(new MainMenuState());
-		if (isStoryMode) {
-			MusicBeatState.playMenuMusic(true);
+		if (isStoryMode){
 			MusicBeatState.switchState(new StoryModeState());
 		} else {
 			FreeplayState.comingFromPlayState = true;
