@@ -6,7 +6,7 @@ import flixel.addons.ui.FlxUIButton;
 import flixel.addons.ui.StrNameLabel;
 import flixel.addons.ui.FlxUIDropDownMenu;
 import openfl.events.KeyboardEvent;
-import flixel.addons.ui.FlxUISlider;
+
 import flixel.addons.ui.FlxUITabMenu;
 import flixel.addons.ui.FlxUINumericStepper;
 import flixel.addons.ui.FlxUITypedButton;
@@ -14,7 +14,9 @@ import flixel.addons.ui.FlxUIInputText;
 import flixel.addons.ui.FlxInputText;
 import flixel.text.FlxText;
 import flixel.ui.FlxButton;
-
+#if FLX_MOUSE
+import flixel.addons.ui.FlxUISlider;
+#end
 private inline final textBgColor = 0xFF383A46;
 private inline function setupInputText(fit:FlxInputText) {
 	fit.backgroundColor = textBgColor;
@@ -154,7 +156,7 @@ class CustomFlxUIDropDownMenu extends FlxUIDropDownMenu {
 		super.checkClickOff();
 	}
 }
-
+#if FLX_MOUSE
 /** 
 	Allow mouse wheel to slide the handle
 **/
@@ -186,3 +188,4 @@ class CustomFlxUISlider extends FlxUISlider {
 		super.update(elapsed);
 	}
 }
+#end

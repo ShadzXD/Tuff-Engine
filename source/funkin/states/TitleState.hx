@@ -20,8 +20,7 @@ import funkin.api.Discord.DiscordClient;
 #end
 
 @:injectMoreFunctions(["generateSequence", "skipIntro", "onAccept"])
-class TitleState extends MusicBeatState
-{
+class TitleState extends MusicBeatState {
 	public static var initialized:Bool = false;
 
 	var titleTextColors:Array<FlxColor> = [0xFF33FFFF, 0xFF3333CC];
@@ -54,16 +53,15 @@ class TitleState extends MusicBeatState
 	var titleTimer:Float = 0;
 	var cheatProgress:Int = 0;
 
-	override public function create():Void
-	{
+	override public function create():Void {
 		if (initialized)
 			Paths.clearStoredMemory();
 
 		persistentUpdate = true;
-		
+
 		// No in transition it looks bad
 		// (if the game directly starts on the title screen, but since I added a loading screen that's not the case anymore)
-		// transIn = null; 
+		// transIn = null;
 
 		////
 		camFollow = new FlxPoint(640, 360);
@@ -87,21 +85,20 @@ class TitleState extends MusicBeatState
 		super.create();
 
 		////
-		var titleStages = if (Paths.currentPack == null)
-			StageData.getTitleStages();
-		else [
-			for (stageId in Paths.currentPack.getTitleStages()) 
-				{id:stageId, packId: Paths.currentPack.id}
+		var titleStages = if (Paths.currentPack == null) StageData.getTitleStages(); else [
+			for (stageId in Paths.currentPack.getTitleStages())
+				{id: stageId, packId: Paths.currentPack.id}
 		];
 		var chosenStage = FlxG.random.getObject(titleStages);
 		if (chosenStage != null) {
 			trace('Title stage $chosenStage');
 			Paths.currentPackId = chosenStage.packId;
 			bg = new Stage(chosenStage.id, true);
-			
+
 			#if MULTICORE_LOADING
 			var shitToLoad = bg.stageData.preload;
-			if (shitToLoad != null) funkin.data.Cache.loadWithList(shitToLoad);
+			if (shitToLoad != null)
+				funkin.data.Cache.loadWithList(shitToLoad);
 			#end
 
 			camGame.zoom = bg.stageData.defaultZoom;
@@ -115,7 +112,8 @@ class TitleState extends MusicBeatState
 			camGame.bgColor = bgColor ?? 0xFF000000;
 
 			var camPos = bg.stageData.camera_stage;
-			if (camPos == null) camPos = [640, 360];
+			if (camPos == null)
+				camPos = [640, 360];
 
 			camFollow.set(camPos[0], camPos[1]);
 			camFollowPos.setPosition(camPos[0], camPos[1]);
@@ -141,7 +139,7 @@ class TitleState extends MusicBeatState
 		logoBl.exists = false;
 		logoBl.scrollFactor.set();
 		logoBl.screenCenter(XY);
-		
+
 		logoBl.shader = swagShader.shader;
 		logoBl.camera = camHUD;
 		add(logoBl);
@@ -163,22 +161,21 @@ class TitleState extends MusicBeatState
 		add(titleText);
 
 		////
-		if (initialized){
+		if (initialized) {
 			Paths.clearUnusedMemory();
 			skipIntro();
-		}else{
+		} else {
 			initialized = true;
 
 			intro = new IntroSequence();
 			intro.camera = camHUD;
 			add(intro);
-			
+
 			generateSequence();
 		}
 	}
 
-	override function update(elapsed:Float)
-	{
+	override function update(elapsed:Float) {
 		if (bg != null && bg.stageScript != null) {
 			bg.stageScript.set("curDecBeat", curDecBeat);
 			bg.stageScript.set("curDecStep", curDecStep);
@@ -186,15 +183,13 @@ class TitleState extends MusicBeatState
 		}
 
 		var lerpVal:Float = Math.exp(-elapsed * 2.4);
-		camFollowPos.setPosition(
-			FlxMath.lerp(camFollow.x,  camFollowPos.x, lerpVal), 
-			FlxMath.lerp(camFollow.y,  camFollowPos.y, lerpVal)
-		);
+		camFollowPos.setPosition(FlxMath.lerp(camFollow.x, camFollowPos.x, lerpVal), FlxMath.lerp(camFollow.y, camFollowPos.y, lerpVal));
 
-		if (swagShader != null)
-		{
-			if(controls.UI_LEFT) swagShader.hue -= elapsed * 0.1;
-			if(controls.UI_RIGHT) swagShader.hue += elapsed * 0.1;
+		if (swagShader != null) {
+			if (controls.UI_LEFT)
+				swagShader.hue -= elapsed * 0.1;
+			if (controls.UI_RIGHT)
+				swagShader.hue += elapsed * 0.1;
 		}
 
 		titleTimer = (titleTimer + elapsed) % 2;
@@ -202,17 +197,15 @@ class TitleState extends MusicBeatState
 		if (!skippedIntro) {
 			if (getPressedEnter())
 				skipIntro();
-		}
-		else if (transitioning) {
+		} else if (transitioning) {
 			if (!leavingState && getPressedEnter()) {
 				MusicBeatState.switchState(new MainMenuState());
 				leavingState = true;
 			}
-		}
-		else if (getPressedEnter()) {
+		} else if (getPressedEnter()) {
 			if (FlxG.keys.pressed.SHIFT && cheatProgress == cheatCode.length) {
 				var ss = new funkin.states.SongSelectState();
-				ss.bgColor = FlxColor.fromRGB(0,0,0,240);
+				ss.bgColor = FlxColor.fromRGB(0, 0, 0, 240);
 				ss.goBack = () -> {};
 				this.persistentUpdate = false;
 				this.openSubState(ss);
@@ -220,8 +213,7 @@ class TitleState extends MusicBeatState
 			}
 
 			onAccept();
-		}
-		else {
+		} else {
 			handleCheatCode();
 
 			var timer:Float = titleTimer;
@@ -229,7 +221,7 @@ class TitleState extends MusicBeatState
 				timer = 2 - timer;
 
 			timer = FlxEase.quadInOut(timer);
-			
+
 			titleText.color = FlxColor.interpolate(titleTextColors[0], titleTextColors[1], timer);
 			titleText.alpha = FlxMath.lerp(titleTextAlphas[0], titleTextAlphas[1], timer);
 		}
@@ -241,11 +233,9 @@ class TitleState extends MusicBeatState
 
 		if (bg != null && bg.stageScript != null)
 			bg.stageScript.call('onUpdatePost', [elapsed]);
-
 	}
 
-	override function stepHit()
-	{
+	override function stepHit() {
 		super.stepHit();
 
 		if (skippedIntro) {
@@ -256,8 +246,7 @@ class TitleState extends MusicBeatState
 		}
 	}
 
-	override function beatHit()
-	{
+	override function beatHit() {
 		super.beatHit();
 
 		if (skippedIntro) {
@@ -271,8 +260,7 @@ class TitleState extends MusicBeatState
 			logoBl.time = 0;
 	}
 
-	override function sectionHit()
-	{
+	override function sectionHit() {
 		super.sectionHit();
 
 		if (skippedIntro) {
@@ -323,7 +311,7 @@ class TitleState extends MusicBeatState
 		intro.queueNewLineOnBeat(9, curWacky[0]);
 		intro.queueNewLineOnBeat(11, curWacky[1]);
 		intro.queueOnBeat(12, intro.clearLines);
-		
+
 		intro.queueNewLineOnBeat(13, "Friday");
 		intro.queueNewLineOnBeat(14, "Night");
 		intro.queueNewLineOnBeat(15, "Funkin");
@@ -331,15 +319,14 @@ class TitleState extends MusicBeatState
 	}
 
 	public function playMusic(?key:String) {
-		if (key != null) 
+		if (key != null)
 			MusicBeatState.playMusic(key);
 		if (FlxG.sound.music?.playing != true)
 			MusicBeatState.playMenuMusic();
 	}
 
-	function skipIntro():Void
-	{
-		if (skippedIntro) 
+	function skipIntro():Void {
+		if (skippedIntro)
 			return;
 
 		if (intro != null) {
@@ -352,7 +339,7 @@ class TitleState extends MusicBeatState
 		logoBl.exists = true;
 
 		camHUD.flash(FlxColor.WHITE, 3.6);
-		
+
 		skippedIntro = true;
 	}
 
@@ -380,10 +367,10 @@ class TitleState extends MusicBeatState
 		if (keyPressed != -1 && cheatProgress < cheatCode.length) {
 			if (keyPressed == cheatCode[cheatProgress]) {
 				cheatProgress++;
-				//trace(cheatProgress);
-			}else {
+				// trace(cheatProgress);
+			} else {
 				cheatProgress = 0;
-				//trace("RESET");
+				// trace("RESET");
 			}
 
 			if (cheatProgress == cheatCode.length) {
@@ -392,8 +379,7 @@ class TitleState extends MusicBeatState
 		}
 	}
 
-	private static function getPressedEnter():Bool 
-	{
+	private static function getPressedEnter():Bool {
 		#if FLX_KEYBOARD
 		if (FlxG.keys.justPressed.ENTER)
 			return true;
@@ -405,7 +391,7 @@ class TitleState extends MusicBeatState
 		#end
 
 		#if mobile
-		for (touch in FlxG.touches.list){
+		for (touch in FlxG.touches.list) {
 			if (touch.justPressed) {
 				return true;
 				break;
@@ -415,8 +401,7 @@ class TitleState extends MusicBeatState
 
 		#if FLX_GAMEPAD
 		var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
-		if (gamepad != null)
-		{
+		if (gamepad != null) {
 			if (gamepad.justPressed.START)
 				return true;
 
@@ -430,8 +415,7 @@ class TitleState extends MusicBeatState
 		return false;
 	}
 
-	public static function getIntroText():Array<Array<String>>
-	{
+	public static function getIntroText():Array<Array<String>> {
 		var swagGoodArray:Array<Array<String>> = [];
 
 		var rawFile:Null<String> = Paths.text('data/introText.txt');
@@ -444,19 +428,17 @@ class TitleState extends MusicBeatState
 	}
 }
 
-class TitleLogo extends FlxSprite
-{
+class TitleLogo extends FlxSprite {
 	public var logoName:Null<String>;
 
-	public function new(x:Float = 0.0, y:Float = 0.0, ?logoName:String)
-	{
+	public function new(x:Float = 0.0, y:Float = 0.0, ?logoName:String) {
 		var graphic:FlxGraphic = null;
 
 		if (logoName != null)
 			graphic = Paths.image('titles/$logoName');
-		
+
 		if (graphic == null) {
-			logoName = FlxG.random.getObject(getTitlesList()); 
+			logoName = FlxG.random.getObject(getTitlesList());
 			graphic = Paths.image('titles/$logoName');
 		}
 
@@ -474,20 +456,18 @@ class TitleLogo extends FlxSprite
 	public var frameRate:Float = 1 / 24;
 	public var size:Float = 0.72;
 
-	override public function update(elapsed:Float){
+	override public function update(elapsed:Float) {
 		//// Title animation!
 		time += elapsed;
 
 		var time = time / frameRate;
 		var size = size;
 
-		if (time > 5){
-			
-		}else if (time > 3)
+		if (time > 5) {} else if (time > 3)
 			size *= 1.008;
 		else if (time > 1)
 			size *= 1.038;
-		else{
+		else {
 			size *= 0.98;
 		}
 
@@ -496,12 +476,11 @@ class TitleLogo extends FlxSprite
 		super.update(elapsed);
 	}
 
-	public static function getTitlesList():Array<String>
-	{
+	public static function getTitlesList():Array<String> {
 		var titleNames:Array<String> = [];
 		var foldersToCheck:Array<String> = Paths.getFolders('images/titles');
-		
-		for (folder in foldersToCheck){
+
+		for (folder in foldersToCheck) {
 			for (fileName in Paths.readDirectory(folder)) {
 				var file = new haxe.io.Path(fileName);
 
@@ -519,6 +498,7 @@ class TitleLogo extends FlxSprite
 
 class TitleSequence extends FlxBasic {
 	public function generate() {}
+
 	public function start() {}
 }
 
@@ -539,68 +519,67 @@ class IntroSequence extends FlxTypedGroup<FlxBasic> {
 	}
 
 	////
-	public function getLineObj(i:Int = 0):Null<Alphabet> 
-	{
+	public function getLineObj(i:Int = 0):Null<Alphabet> {
 		var l = textGroup.length;
-		if (l == 0) return null;
-		i = CoolUtil.updateIndex(l-1, -i, l);
+		if (l == 0)
+			return null;
+		i = CoolUtil.updateIndex(l - 1, -i, l);
 		return textGroup.members[i];
 	}
 
-	public function newLine(text:String, offset:Float = 0)
-	{
+	public function newLine(text:String, offset:Float = 0) {
 		var lastObj = getLineObj();
-		var y = ((lastObj!=null) ? (lastObj.y+60) : 200) - offset;
+		var y = ((lastObj != null) ? (lastObj.y + 60) : 200) - offset;
 		var obj = new Alphabet(0, y, text, true);
 		obj.screenCenter(X);
 		return textGroup.add(obj);
 	}
 
-	public function clearLines()
-	{
+	public function clearLines() {
 		for (obj in textGroup)
 			obj.destroy();
 		textGroup.clear();
 	}
 
-	public function setLineText(i:Int = 0, text:String)
-	{
+	public function setLineText(i:Int = 0, text:String) {
 		var obj = getLineObj(i);
-		if (obj != null) obj.text = text;
+		if (obj != null)
+			obj.text = text;
 	}
 
-	public function appendLineText(i:Int = 0, text:String)
-	{
+	public function appendLineText(i:Int = 0, text:String) {
 		var obj = getLineObj(i);
-		if (obj != null) obj.text += text;
+		if (obj != null)
+			obj.text += text;
 	}
 
 	////
 	var introEvents:Array<Array<Dynamic>> = [];
-	public function queueOnTime(time:Float, func:Void -> Void)
+
+	public function queueOnTime(time:Float, func:Void->Void)
 		introEvents.push([time, func]);
 
-	public function queueOnStep(step:Float, func:Void -> Void)
+	public function queueOnStep(step:Float, func:Void->Void)
 		queueOnTime(Conductor.stepToMs(step), func);
 
-	public function queueOnBeat(beat:Float, func:Void -> Void)
+	public function queueOnBeat(beat:Float, func:Void->Void)
 		queueOnStep(beat * 4, func);
 
 	public function queueNewLineOnBeat(beat:Float, text:String, offset:Float = 0)
 		queueOnBeat(beat, newLine.bind(text, offset));
 
 	private var introEventIdx:Int = 0;
-	private function updateIntro()
-	{
+
+	private function updateIntro() {
 		while (introEventIdx < introEvents.length) {
 			var event = introEvents[introEventIdx];
 
-			if (Conductor.songPosition < event[0]) 
+			if (Conductor.songPosition < event[0])
 				break;
 
 			try {
 				event[1]();
-			}catch(e){
+			} catch (e) {
 				trace(e, introEventIdx, event);
 			}
 

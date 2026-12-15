@@ -6,7 +6,6 @@ import funkin.Conductor;
 import funkin.data.SongEventData;
 import funkin.objects.shaders.ColorSwap;
 import funkin.states.base.Prompt;
-
 import funkin.data.StageData;
 import funkin.data.CharacterData;
 import funkin.objects.AttachedFlxText;
@@ -15,15 +14,12 @@ import funkin.scripts.FunkinHScript;
 import funkin.data.ChartData;
 import funkin.data.Song;
 import funkin.data.FNFSong;
-
 import funkin.objects.notes.*;
 import funkin.objects.ui.CustomFlxUI;
 import funkin.objects.CoolMenuBG;
-
 import funkin.util.FileUtil;
 import math.CoolMath;
 import math.CoolMath.floorDecimal;
-
 import flixel.*;
 import flixel.group.FlxGroup;
 import flixel.group.FlxSpriteGroup;
@@ -38,7 +34,6 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.tweens.*;
 import flixel.ui.FlxButton;
-
 import haxe.Json;
 import haxe.io.Path;
 import haxe.io.Bytes;
@@ -50,7 +45,6 @@ import flixel.util.FlxSort;
 #if DISCORD_ALLOWED
 import funkin.api.Discord.DiscordClient;
 #end
-
 #if sys
 import sys.FileSystem;
 import openfl.media.Sound;
@@ -79,8 +73,8 @@ typedef ChartingStateOptions = {
 }
 
 /**
-	A "session" contains editor values that are only relevant for the chart that is currently being edited.  
-	
+	A "session" contains editor values that are only relevant for the chart that is currently being edited.
+
 	For editor settings that should be saved check `ChartingStateOptions` instead.
 **/
 typedef ChartingStateSession = {
@@ -91,41 +85,43 @@ typedef ChartingStateSession = {
 }
 
 private var editor(get, never):ChartingState;
+
 private inline function get_editor()
 	return ChartingState.instance;
 
 @:access(flixel.sound.FlxSound._sound)
 @:access(openfl.media.Sound.__buffer)
 @:allow(funkin.states.editors.ChartingState)
-class ChartingState extends funkin.states.base.CustomFlxUIState
-{
+class ChartingState extends funkin.states.base.CustomFlxUIState {
 	public static var instance:ChartingState;
 
-	public static function makeSession():ChartingStateSession return {
-		selectedTrack: "None",
-		trackVolumes: ["Inst" => 0.6],
-		songPosition: 0.0,
-		curSection: 0,
-	}
+	public static function makeSession():ChartingStateSession
+		return {
+			selectedTrack: "None",
+			trackVolumes: ["Inst" => 0.6],
+			songPosition: 0.0,
+			curSection: 0,
+		}
 
-	public static function getDefaultOptions():ChartingStateOptions return {
-		autosave: null,
-		showHistoryDisplay: true,
-		vortex: false,
-		mouseScrollingQuant: false,
-		noAutoScroll: false,
-		playSoundBf: false,
-		playSoundDad: false,
-		playSoundEvents: false,
-		panHitSounds: false,
-		metronome: false,
-		vsliceMouseMode: false,
-		bgColor1: FlxColor.fromHSB(Std.random(64) * 5.625, 0.15, 0.15),
-		bgTexture: 'menuDesat',
-		bgIsCool: false,
-		gridColor1: 0xffe7e6e6,
-		gridColor2: 0xffd9d5d5,
-	}
+	public static function getDefaultOptions():ChartingStateOptions
+		return {
+			autosave: null,
+			showHistoryDisplay: true,
+			vortex: false,
+			mouseScrollingQuant: false,
+			noAutoScroll: false,
+			playSoundBf: false,
+			playSoundDad: false,
+			playSoundEvents: false,
+			panHitSounds: false,
+			metronome: false,
+			vsliceMouseMode: false,
+			bgColor1: FlxColor.fromHSB(Std.random(64) * 5.625, 0.15, 0.15),
+			bgTexture: 'menuDesat',
+			bgIsCool: false,
+			gridColor1: 0xffe7e6e6,
+			gridColor2: 0xffd9d5d5,
+		}
 
 	public static function getSavedOptions():ChartingStateOptions {
 		var defaultOptions:ChartingStateOptions = getDefaultOptions();
@@ -148,8 +144,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	public static var GRID_HALF:Float = GRID_SIZE * 0.5;
 
 	var _session(get, set):ChartingStateSession;
-	function set__session(s:ChartingStateSession) {Reflect.setField(_song, "_chartEditor", s); return s;}
-	function get__session() return Reflect.field(_song, "_chartEditor");
+
+	function set__session(s:ChartingStateSession) {
+		Reflect.setField(_song, "_chartEditor", s);
+		return s;
+	}
+
+	function get__session()
+		return Reflect.field(_song, "_chartEditor");
 
 	public var options:ChartingStateOptions = getSavedOptions();
 
@@ -166,17 +168,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var path = Paths.getHScriptPath('hudskins/$name');
 		if (path == null)
 			return null;
-		
+
 		var script:FunkinHScript = FunkinHScript.fromFile(path, name);
 		hudSkinMap.set(name, script);
 		return script;
 	}
-		
+
 	public function set_hudSkin(value:String) {
-		//hudSkinScript?.call("onSkinUnload");
+		// hudSkinScript?.call("onSkinUnload");
 		hudSkinScript = getHudSkinScript(value);
 		hudSkin = value;
-		//hudSkinScript?.call("onSkinLoad");
+		// hudSkinScript?.call("onSkinLoad");
 		return hudSkin;
 	}
 
@@ -228,27 +230,29 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	var subEventIdx:Int = 0;
 
 	/** HELD NOTE FROM CLICKING **/
-	var heldNotesClick:Array<NoteData> = []; 
+	var heldNotesClick:Array<NoteData> = [];
+
 	/** HELD NOTES FROM VORTEX **/
-	var heldNotesVortex:Array<NoteData> = []; 
+	var heldNotesVortex:Array<NoteData> = [];
 
 	var oppHitsound:FlxSound;
 	var plrHitsound:FlxSound;
 	var hitsound:FlxSound;
 
-	var playedSound:Array<Bool> = []; //Prevents ouchy GF sex sounds
+	var playedSound:Array<Bool> = []; // Prevents ouchy GF sex sounds
 
 	var inst:FlxSound = null;
 	var tracks:Array<FlxSound>;
 	var soundTracksMap:Map<String, FlxSound> = [];
-	
+
 	var songId:String;
 	var songLength:Float = 0.0;
 	var offset:Float = 0;
 
 	var progressBG:FlxSprite;
+	#if FLX_MOUSE
 	var progressBar:CustomFlxUISlider;
-
+	#end
 	var historyDisplay:HistoryDisplay;
 
 	var iconDisplay:FlxTypedGroup<FlxSprite>;
@@ -262,35 +266,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	/** Selected zoom index **/
 	var curZoom:Int = 2;
-	var zoomList:Array<Float> = [
-		0.25,
-		0.5,
-		1,
-		2,
-		3,
-		4,
-		6,
-		8,
-		12,
-		16,
-		24
-	];
+
+	var zoomList:Array<Float> = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 16, 24];
 
 	public static var curQuant = 3;
+
 	public var quantizationMult:Float = (16 / 16);
-	public var quantizations:Array<Int> = [
-		4,
-		8,
-		12,
-		16,
-		20,
-		24,
-		32,
-		48,
-		64,
-		96,
-		192
-	];
+	public var quantizations:Array<Int> = [4, 8, 12, 16, 20, 24, 32, 48, 64, 96, 192];
 
 	var noteTypeList:Array<String>;
 	var songNoteTypeList:Array<String> = [];
@@ -299,19 +281,22 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	private var blockPressWhileTypingOnStepper:Array<CustomFlxUINumericStepper> = [];
 	private var blockPressWhileScrolling:Array<FlxUIDropDownMenu> = [];
+	#if FLX_MOUSE
 	private var blockScrollWhileHovering:Array<FlxUISlider> = [];
-	
+	#end
+
 	public var hitsoundVolume(default, set):Float = 1.0;
-	@:noCompletion function set_hitsoundVolume(val:Float){
+
+	@:noCompletion function set_hitsoundVolume(val:Float) {
 		plrHitsound.volume = val;
 		oppHitsound.volume = val;
 		hitsound.volume = val;
 		return hitsoundVolume = val;
 	}
 
-
 	public var playbackSpeed(default, set):Float = 1.0;
-	@:noCompletion function set_playbackSpeed(val:Float){
+
+	@:noCompletion function set_playbackSpeed(val:Float) {
 		Conductor.changePitch(val);
 		return playbackSpeed = val;
 	}
@@ -326,11 +311,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		this._song = data ?? (PlayState.SONG ??= ChartData.makeSwagSong());
 	}
 
-	override function create()
-	{
+	override function create() {
 		instance = this;
 		updateSongPos = false;
-		
+
 		TransitionableState.skipNextTransOut = true;
 		MusicBeatState.stopMenuMusic();
 
@@ -433,13 +417,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		zoomTxt.scrollFactor.set();
 		txtGroup.add(zoomTxt);
 
-		quantTxt = new FlxText(10, 248, 0, "Beat Snap: null" , 16);
+		quantTxt = new FlxText(10, 248, 0, "Beat Snap: null", 16);
 		quantTxt.setFormat(null, 18, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
 		quantTxt.borderSize = 2;
 		quantTxt.scrollFactor.set();
 		txtGroup.add(quantTxt);
 
-		var tipTxt:FlxText = new FlxText(12, 308,0, "F1 - Show help", 20);
+		var tipTxt:FlxText = new FlxText(12, 308, 0, "F1 - Show help", 20);
 		tipTxt.setFormat(null, 18, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
 		tipTxt.borderSize = 2;
 		tipTxt.scrollFactor.set();
@@ -458,12 +442,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		eventIcon.scrollFactor.set(1, 0);
 		eventIcon.setGraphicSize(30, 30);
 		eventIcon.updateHitbox();
-		
+
 		leftIcon = new HealthIcon('bf');
 		leftIcon.scrollFactor.set(1, 0);
 		leftIcon.setGraphicSize(0, 45);
 		leftIcon.updateHitbox();
-		
+
 		rightIcon = new HealthIcon('dad');
 		rightIcon.scrollFactor.set(1, 0);
 		rightIcon.setGraphicSize(0, 45);
@@ -480,18 +464,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		iconDisplay.add(leftIcon);
 		iconDisplay.add(rightIcon);
 		iconDisplay.add(focusArrow);
-	
+
 		////
 		tipGroup = new FlxGroup();
 		tipGroup.exists = false;
-		
+
 		var tipBG:FlxSprite = CoolUtil.blankSprite(440, FlxG.height, 0xFF000000);
 		tipBG.alpha = 0.7;
 		tipBG.scrollFactor.set();
 		tipGroup.add(tipBG);
 
-		final text =
-			"W/S or Mouse Wheel - Change strum time
+		final text = "W/S or Mouse Wheel - Change strum time
 			\nA/D - Go to the previous/next section
 			\nUp/Down - Change strum Time with snapping
 			\nLeft/Right - Change Snap
@@ -530,29 +513,22 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		progressBG.updateHitbox();
 		progressBG.scrollFactor.set(0, 0);
 		progressBG.y = FlxG.height - progressBG.height;
-
+		#if FLX_MOUSE
 		var w = Math.floor(progressBG.width / 3);
-		progressBar = new CustomFlxUISlider(
-			Conductor, 
-			'songPosition', 
-			progressBG.x + (progressBG.width - w) / 2,
-			progressBG.y,
-			0.0, 
-			songLength, 
-			w, 
-			15, 
-			5, 
-			FlxColor.WHITE, 
-			FlxColor.BLACK	
-		);
+		progressBar = new CustomFlxUISlider(Conductor, 'songPosition', progressBG.x + (progressBG.width - w) / 2, progressBG.y, 0.0, songLength, w, 15, 5,
+			FlxColor.WHITE, FlxColor.BLACK);
 		progressBar.setVariable = false;
 		progressBar.scrollStep = 0.0;
 		progressBar.callback = function(perc) {
-			if (!progressBar.dragging) return;
+			if (!progressBar.dragging)
+				return;
+
 			var playing = Conductor.playing;
-			if (playing) Conductor.pauseSong();
+			if (playing)
+				Conductor.pauseSong();
 			Conductor.songPosition = Math.ffloor(perc * songLength);
-			if (playing) Conductor.resumeSong();
+			if (playing)
+				Conductor.resumeSong();
 		}
 
 		progressBar.nameLabel.exists = false;
@@ -568,11 +544,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		progressBar.y += (progressBG.height - progressBar.height) / 2;
 		progressBar.scrollFactor.set();
+		#end
 
 		////
 		historyDisplay = new HistoryDisplay(0, 0, 10);
 		historyDisplay.exists = false;
-		
+
 		////
 		add(gridGroup);
 		add(txtGroup);
@@ -581,7 +558,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		add(historyDisplay);
 		add(tipGroup);
 		add(progressBG);
+		#if FLX_MOUSE
 		add(progressBar);
+		#end
 		add(new TopBarOptions());
 
 		////
@@ -598,7 +577,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	function onChartLoaded() {
 		if (_song == null) {
 			var ss = new SongSelectState();
-			ss.bgColor = FlxColor.fromRGB(0,0,0,240);
+			ss.bgColor = FlxColor.fromRGB(0, 0, 0, 240);
 			ss.onSelectChart = function(song:Song, chartId:String) {
 				Song.loadSong(song, chartId);
 				_song = PlayState.SONG;
@@ -620,7 +599,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		if (_song.notes.length == 0)
 			pushSection();
 
-		//fixEvents();	
+		// fixEvents();
 		onLoadMetadata();
 
 		getSongNoteTypes();
@@ -636,15 +615,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		loadTracks();
 
 		Conductor.songPosition = _session.songPosition;
-		
+
 		curSection = _session.curSection;
 		if (curSection >= _song.notes.length)
 			curSection = _song.notes.length - 1;
 
 		////
+		#if FLX_MOUSE
 		progressBar.maxValue = songLength;
 		progressBar.maxLabel.text = formatTime(songLength);
-
+		#end
 		historyDisplay.exists = options.showHistoryDisplay;
 
 		if (UI_box != null) {
@@ -654,8 +634,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		blockPressWhileTypingOnStepper.resize(0);
 		blockPressWhileScrolling.resize(0);
+		#if FLX_MOUSE
 		blockScrollWhileHovering.resize(0);
-		
+		#end
 		var tabs = [
 			{name: "Editor", label: 'Editor'},
 			{name: "Note", label: 'Note'},
@@ -678,11 +659,11 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		addChartingUI();
 		addPreferencesUI();
 		addTracksUI();
-		
+
 		////
 		hudSkin = _song.hudSkin;
 		updateKeyCount(_song.keyCount);
-		changeSection(curSection, false);	
+		changeSection(curSection, false);
 
 		//
 		var lastSelectedTrack = _session.selectedTrack;
@@ -709,7 +690,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		key ??= options.bgTexture;
 		cool ??= options.bgIsCool;
 		var graphic = Paths.image(key, null, false);
-		if (graphic == null) return false;
+		if (graphic == null)
+			return false;
 
 		bg.color = options.bgColor1;
 		bg.isCool = cool;
@@ -721,7 +703,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		return true;
 	}
 
-	function updateStrumline() {		
+	function updateStrumline() {
 		var fieldAmount:Int = 2;
 		var totalStrums:Int = _song.keyCount * fieldAmount;
 
@@ -735,7 +717,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				strum.reloadNote();
 				strum.noteMod = _song.hudSkin;
 				strum.revive();
-			}else {
+			} else {
 				strum = new StrumNote(0, 0, fieldColumn, null, _song.hudSkin);
 				strumLineNotes.add(strum);
 			}
@@ -749,16 +731,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		strumLineNotes.killMembers();
 		for (i in 0...totalStrums)
 			setupStrum(i % _song.keyCount, i);
-		
+
 		/*
-		var eventStrum = setupStrum(-1, -1);
-		if (eventStrum != null) {
-			eventStrum.animation.addByPrefix('static', 'arrowSQUARE', 24, false);
-			eventStrum.animation.addByPrefix('pressed', 'square press', 24, false);
-			eventStrum.animation.addByPrefix('confirm', 'square confirm', 24, false);
-			eventStrum.playAnim('static', true);
-		}
-		*/
+			var eventStrum = setupStrum(-1, -1);
+			if (eventStrum != null) {
+				eventStrum.animation.addByPrefix('static', 'arrowSQUARE', 24, false);
+				eventStrum.animation.addByPrefix('pressed', 'square press', 24, false);
+				eventStrum.animation.addByPrefix('confirm', 'square confirm', 24, false);
+				eventStrum.playAnim('static', true);
+			}
+		 */
 	}
 
 	function loadSkinStuff() {
@@ -768,12 +750,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var directories:Array<String> = Paths.getFolders('hudskins');
 		for (i in 0...directories.length) {
 			var directory:String = directories[i];
-			if(FileSystem.exists(directory)) {
+			if (FileSystem.exists(directory)) {
 				for (file in FileSystem.readDirectory(directory)) {
 					var path = haxe.io.Path.join([directory, file]);
 					if (!FileSystem.isDirectory(path) && Paths.isHScript(path)) {
 						var skinToCheck:String = file.substr(0, file.length - 8);
-						if(!skinsLoaded.exists(skinToCheck)) {
+						if (!skinsLoaded.exists(skinToCheck)) {
 							hudList.push(skinToCheck);
 							skinsLoaded.set(skinToCheck, true);
 						}
@@ -789,7 +771,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function loadNoteStuff() {
 		noteTypeList = [];
-		
+
 		for (noteType in defaultNoteTypeList)
 			noteTypeList.push(noteType);
 
@@ -823,7 +805,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	}
 
 	function getSongNoteTypes(wipe:Bool = true) {
-		if (wipe) songNoteTypeList.resize(0);
+		if (wipe)
+			songNoteTypeList.resize(0);
 		for (section in _song.notes) {
 			for (note in section.sectionNotes) {
 				if (!songNoteTypeList.contains(note.noteType) && !noteTypeList.contains(note.noteType))
@@ -832,7 +815,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		}
 	}
 
-	override function startOutro(fuck){
+	override function startOutro(fuck) {
 		this.persistentUpdate = false;
 		super.startOutro(fuck);
 	}
@@ -842,10 +825,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var allSections:Array<SwagSection> = _song.notes;
 		var allNotes:Array<NoteData> = [];
 		var sectionStarts:Array<Float> = [];
-		
+
 		var bimp = Conductor.bpm;
 		var beat:Float = 0;
-		for (i => section in allSections) {			
+		for (i => section in allSections) {
 			if (section.changeBPM)
 				Conductor.changeBPM(section.bpm);
 
@@ -854,12 +837,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				note.strumTime = fuckFloatingPoints(note.strumTime);
 				allNotes.push(note);
 			}
-			
+
 			sectionStarts[i] = fuckFloatingPoints(Conductor.stepToMs(beat * 4));
 			beat += getSectionBeats(i);
 		}
 		Conductor.changeBPM(bimp);
-		
+
 		allNotes.sort((a, b) -> return Std.int(b.strumTime - a.strumTime)); // descending order
 
 		var curSection = 0;
@@ -875,33 +858,26 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			var section = allSections[curSection];
 
-			section.sectionNotes.push(note); 
+			section.sectionNotes.push(note);
 		}
 
 		doUpdateGridObjects = true;
 	}
 
-	function fixEvents(){
+	function fixEvents() {
 		var rawEventsData:Array<PsychEventNote> = _song.events;
 		rawEventsData.sort((a, b) -> return Std.int(a.strumTime - b.strumTime));
 		var eventsData:Array<PsychEventNote> = [];
-		for (event in rawEventsData)
-		{
+		for (event in rawEventsData) {
 			var last = eventsData[eventsData.length - 1];
-			if (last == null)
-			{
+			if (last == null) {
 				eventsData.push(event);
-			}
-			else
-			{
-				if (Math.abs(last.strumTime - event.strumTime) <= Conductor.jackLimit)
-				{
+			} else {
+				if (Math.abs(last.strumTime - event.strumTime) <= Conductor.jackLimit) {
 					var fuck = eventsData[eventsData.length - 1];
 					for (shit in event.subEventsData)
 						fuck.subEventsData.push(shit);
-				}
-				else
-				{
+				} else {
 					eventsData.push(event);
 				}
 			}
@@ -919,14 +895,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function showWarning(text:String, ?onAccept:Void->Void) {
 		if (FlxG.keys.pressed.SHIFT) {
-			if (onAccept != null) onAccept();
-		}else {
+			if (onAccept != null)
+				onAccept();
+		} else {
 			showPopup(text, onAccept);
 		}
 	}
 
-	function addSongUI():Void
-	{
+	function addSongUI():Void {
 		var editTracksButton:FlxUIButton = newFlxUIButton(10, 20, 'Edit Tracks', function() {
 			UI_box.selected_tab_id = "Tracks";
 		});
@@ -957,68 +933,56 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		var daY = stepperKeyCount.y + 35;
 
-		var player1DropDown = newFlxUIDropDownMenu(10, daY, ddCharacters, function(character:String)
-		{
+		var player1DropDown = newFlxUIDropDownMenu(10, daY, ddCharacters, function(character:String) {
 			_song.player1 = characters[Std.parseInt(character)];
 			updateHeads();
 		});
 		player1DropDown.selectedLabel = _song.player1;
 		blockPressWhileScrolling.push(player1DropDown);
 
-		var gfVersionDropDown = newFlxUIDropDownMenu(player1DropDown.x, player1DropDown.y + 40, ddCharacters, function(character:String)
-		{
+		var gfVersionDropDown = newFlxUIDropDownMenu(player1DropDown.x, player1DropDown.y + 40, ddCharacters, function(character:String) {
 			_song.gfVersion = characters[Std.parseInt(character)];
 			updateHeads();
 		});
 		gfVersionDropDown.selectedLabel = _song.gfVersion;
 		blockPressWhileScrolling.push(gfVersionDropDown);
 
-		var player2DropDown = newFlxUIDropDownMenu(player1DropDown.x, gfVersionDropDown.y + 40, ddCharacters, function(character:String)
-		{
+		var player2DropDown = newFlxUIDropDownMenu(player1DropDown.x, gfVersionDropDown.y + 40, ddCharacters, function(character:String) {
 			_song.player2 = characters[Std.parseInt(character)];
 			updateHeads();
 		});
 		player2DropDown.selectedLabel = _song.player2;
 		blockPressWhileScrolling.push(player2DropDown);
 
-
 		////
 		var stages = StageData.getAllStages();
 		stages.sort(CoolUtil.alphabeticalSort);
 		stages.remove("empty");
 		stages.insert(0, "empty");
-		
-		var stageDropDown = newFlxUIDropDownMenu(
-			player1DropDown.x + 140, 
-			player1DropDown.y, 
-			FlxUIDropDownMenu.makeStrIdLabelArray(stages, true), 
-			function(character:String)
-			{
+
+		var stageDropDown = newFlxUIDropDownMenu(player1DropDown.x + 140, player1DropDown.y, FlxUIDropDownMenu.makeStrIdLabelArray(stages, true),
+			function(character:String) {
 				_song.stage = stages[Std.parseInt(character)];
 				trace('stage changed. index:$character, result:${_song.stage}');
-			}
-		);
+			});
 		stageDropDown.selectedLabel = _song.stage;
 		blockPressWhileScrolling.push(stageDropDown);
 
-		var skinDropdown = newFlxUIDropDownMenu(
-			stageDropDown.x, stageDropDown.y + 40, 
-			FlxUIDropDownMenu.makeStrIdLabelArray(hudList, true), 
-			function(skin:String){
+		var skinDropdown = newFlxUIDropDownMenu(stageDropDown.x, stageDropDown.y + 40, FlxUIDropDownMenu.makeStrIdLabelArray(hudList, true),
+			function(skin:String) {
 				hudSkin = _song.hudSkin = hudList[Std.parseInt(skin)];
-			}
-		);
+			});
 		skinDropdown.selectedLabel = _song.hudSkin;
 		blockPressWhileScrolling.push(skinDropdown);
 
-		var arrowSkin = _song.arrowSkin ?? '';	
+		var arrowSkin = _song.arrowSkin ?? '';
 		var noteSkinInputText = newFlxUIInputText(player2DropDown.x, player2DropDown.y + 40, 150, arrowSkin, 8);
 		noteSkinInputText.name = 'song_arrowSkin';
 
 		var splashSkin = _song.splashSkin ?? '';
 		var noteSplashesInputText = newFlxUIInputText(noteSkinInputText.x, noteSkinInputText.y + 35, 150, splashSkin, 8);
 		noteSplashesInputText.name = 'song_noteSplashes';
-		
+
 		var tab_group_song = new FlxUI(null, UI_box);
 		tab_group_song.name = "Song";
 
@@ -1041,10 +1005,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		tab_group_song.add(new FlxText(gfVersionDropDown.x, gfVersionDropDown.y - 15, 0, 'Girlfriend:'));
 		tab_group_song.add(new FlxText(player1DropDown.x, player1DropDown.y - 15, 0, 'Player:'));
 		tab_group_song.add(new FlxText(stageDropDown.x, stageDropDown.y - 15, 0, 'Stage:'));
-		
+
 		tab_group_song.add(new FlxText(noteSkinInputText.x, noteSkinInputText.y - 15, 0, 'Note Texture:'));
 		tab_group_song.add(new FlxText(noteSplashesInputText.x, noteSplashesInputText.y - 15, 0, 'Note Splashes Texture:'));
-		
+
 		tab_group_song.add(skinDropdown);
 		tab_group_song.add(player2DropDown);
 		tab_group_song.add(gfVersionDropDown);
@@ -1089,7 +1053,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			var sectionStart:Float = getSectionStartTime(sectionIndex);
 			var sectionEnd:Float = getSectionStartTime(sectionIndex + 1);
 			var sectionEvents = getEventsInRange(sectionStart, sectionEnd);
-			
+
 			for (event in sectionEvents) {
 				if (event == curSelectedEvent) {
 					curSelectedEvent = null;
@@ -1128,7 +1092,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				copiedEvent.strumTime = fuckFloatingPoints(event.strumTime) + addToTime;
 				_song.events.push(copiedEvent);
 			}
-			//fixEvents();
+			// fixEvents();
 		}
 
 		// the user can't copy to a section that isn't the current one but why not check anyway
@@ -1140,18 +1104,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		if (selectedNotes.length == 0)
 			return;
 
-		var actions:Array<ChartingAction> = [for (note in selectedNotes) {
-			var ogTime:Float = note.strumTime;
-			new DynamicAction(
-				function() {
+		var actions:Array<ChartingAction> = [
+			for (note in selectedNotes) {
+				var ogTime:Float = note.strumTime;
+				new DynamicAction(function() {
 					note.strumTime = snapTime(ogTime, Conductor.stepCrochet * quantizationMult);
-				},
-				function() {
+				}, function() {
 					note.strumTime = ogTime;
-				},
-				"Snap Note Position"
-			);
-		}];
+				}, "Snap Note Position");
+			}
+		];
 
 		//// TODO: start caching note objects instead of constantly recreating them when switching sections/doing changes :/
 		var f = () -> doUpdateGridObjects = true;
@@ -1170,7 +1132,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			var ogCol = note.column;
 			var nuCol = (note.column + _song.keyCount) % (_song.keyCount * 2);
-			function set_column(v) note.column = v;
+			function set_column(v)
+				note.column = v;
 			shitToDo.push(new DynamicAction(set_column.bind(nuCol), set_column.bind(ogCol)));
 		}
 
@@ -1185,22 +1148,25 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		if (toCopy.length == 0)
 			return;
 
-		//var copiedNotes:Array<NoteData> = [for (note in toCopy) note.clone()];
-		var copiedNotes:Array<NoteData> = [for (note in toCopy) if (NoteData.isNoteData(note)) (cast note:NoteData).clone()];
-		
+		// var copiedNotes:Array<NoteData> = [for (note in toCopy) note.clone()];
+		var copiedNotes:Array<NoteData> = [
+			for (note in toCopy)
+				if (NoteData.isNoteData(note)) (cast note : NoteData).clone()
+		];
+
 		for (note in copiedNotes) {
 			if (Math.floor(note.column / _song.keyCount) % 2 == 1)
 				note.column -= _song.keyCount;
 			else
 				note.column += _song.keyCount;
 		}
-		
+
 		function redo() {
 			for (note in copiedNotes)
 				_song.notes[curSection].sectionNotes.push(note);
 			doUpdateGridObjects = true;
 		}
-		
+
 		function undo() {
 			for (note in copiedNotes)
 				_song.notes[curSection].sectionNotes.remove(note);
@@ -1239,16 +1205,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function section_swapSides() {
 		swapNoteSides(_song.notes[curSection].sectionNotes);
-	}	
+	}
+
 	function section_duetNotes() {
 		duetNotes(_song.notes[curSection].sectionNotes);
 	}
+
 	function section_mirrorNotes() {
 		mirrorNotes(_song.notes[curSection].sectionNotes);
 	}
 
-	function addSectionUI():Void
-	{
+	function addSectionUI():Void {
 		var tab_group_section = new FlxUI(null, UI_box);
 		tab_group_section.name = 'Section';
 
@@ -1297,7 +1264,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		var copyButton = newFlxUIButton(x, y, "Select current", () -> sectionToCopy = curSection);
 
-		var pasteButton = newFlxUIButton(x, y + 30, "Paste selected", () -> copySection(curSection, sectionToCopy, check_notesSec.checked, check_eventsSec.checked));
+		var pasteButton = newFlxUIButton(x, y + 30, "Paste selected",
+			() -> copySection(curSection, sectionToCopy, check_notesSec.checked, check_eventsSec.checked));
 		pasteButton.color = FlxColor.ORANGE;
 		pasteButton.label.color = FlxColor.WHITE;
 
@@ -1312,20 +1280,22 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		copyLastButton = newFlxUIButton(x, y, "Copy last Section", function() {
 			var value:Int = Std.int(stepperCopy.value);
-			if (value == 0) return;
+			if (value == 0)
+				return;
 
 			var copyIdx:Int = curSection - value;
-			if (copyIdx < 0) return;
+			if (copyIdx < 0)
+				return;
 
 			////
 			copySection(curSection, copyIdx, check_notesSec.checked, check_eventsSec.checked);
 		});
 		copyLastButton.resize(60, 30);
-		
+
 		stepperCopy = newFlxUINumericStepper(x, y + 40, 1, 1, -999, 999, 0);
 		stepperCopy.callback = (_, _) -> updateLastSectionLabel();
 		blockPressWhileTypingOnStepper.push(stepperCopy);
-		
+
 		lastSectionLabel = new FlxText(stepperCopy.x, stepperCopy.y + stepperCopy.height + 5, 0);
 		updateLastSectionLabel();
 
@@ -1351,7 +1321,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		////
 		tooltips.add(check_notesSec.button, simpleTip("Whether notes should be affected when copying/clearing sections"));
 		tooltips.add(check_eventsSec.button, simpleTip("Whether events should be affected when copying/clearing sections"));
-		
+
 		tooltips.add(copyButton, simpleTip("Select the current section to be copied"));
 		tooltips.add(pasteButton, simpleTip("Copy the selected section's notes and events to the current section"));
 		tooltips.add(clearSectionButton, simpleTip("Clear the current section's notes and events"));
@@ -1392,8 +1362,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	var noteTypeInput:FlxUIInputText;
 	var currentNoteType:String = '';
 
-	function addNoteUI():Void
-	{
+	function addNoteUI():Void {
 		var tab_group_note = new FlxUI(null, UI_box);
 		tab_group_note.name = 'Note';
 
@@ -1418,11 +1387,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		for (noteType in songNoteTypeList) {
 			var snl = new StrNameLabel(noteType, noteType);
-			noteTypeSnlArray.push(snl); 
+			noteTypeSnlArray.push(snl);
 		}
 
-		noteTypeDropDown = newFlxUIDropDownMenu(10, stepperStrumTime.y + 40, noteTypeSnlArray, function(character:String)
-		{
+		noteTypeDropDown = newFlxUIDropDownMenu(10, stepperStrumTime.y + 40, noteTypeSnlArray, function(character:String) {
 			var typeIdx = Std.parseInt(character);
 			currentNoteType = noteTypeList[typeIdx];
 			new GroupAction('Change Note Type to $currentNoteType', [
@@ -1437,14 +1405,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		});
 		blockPressWhileScrolling.push(noteTypeDropDown);
 
-		noteTypeInput = newFlxUIInputText(
-			noteTypeDropDown.header.text.x, noteTypeDropDown.header.text.y, 
-			Math.floor(noteTypeDropDown.header.text.fieldWidth), 
-			noteTypeDropDown.header.text.text,
-			noteTypeDropDown.header.text.size,
-			FlxColor.BLACK,
-			FlxColor.TRANSPARENT,
-		);
+		noteTypeInput = newFlxUIInputText(noteTypeDropDown.header.text.x, noteTypeDropDown.header.text.y, Math.floor(noteTypeDropDown.header.text.fieldWidth),
+			noteTypeDropDown.header.text.text, noteTypeDropDown.header.text.size, FlxColor.BLACK, FlxColor.TRANSPARENT,);
 
 		noteTypeInput.x -= noteTypeDropDown.x;
 		noteTypeInput.y -= noteTypeDropDown.y;
@@ -1509,8 +1471,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	var eventDescText:FlxText;
 	var selectedEventText:FlxText;
 
-	function setSelectedEventType(typeName:String)
-	{
+	function setSelectedEventType(typeName:String) {
 		if (curSelectedEvent != null) {
 			curSelectedEvent.subEventsData[subEventIdx][0] = typeName;
 
@@ -1541,8 +1502,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			new MoveSubEventAction(curSelectedEvent, subEventIdx, -1);
 			return;
 		}
-		
-		changeEventSelected(-1);		
+
+		changeEventSelected(-1);
 	}
 
 	function subEventRight() {
@@ -1553,17 +1514,18 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			new MoveSubEventAction(curSelectedEvent, subEventIdx, 1);
 			return;
 		}
-		
+
 		changeEventSelected(1);
 	}
 
-	function changeEventSelected(value:Int = 0, isAbs:Bool = false)
-	{
+	function changeEventSelected(value:Int = 0, isAbs:Bool = false) {
 		if (curSelectedEvent != null) {
 			subEventIdx = isAbs ? value : subEventIdx + value;
-			if(subEventIdx < 0) subEventIdx = Std.int(curSelectedEvent.subEventsData.length) - 1;
-			else if(subEventIdx >= curSelectedEvent.subEventsData.length) subEventIdx = 0;
-		}else {
+			if (subEventIdx < 0)
+				subEventIdx = Std.int(curSelectedEvent.subEventsData.length) - 1;
+			else if (subEventIdx >= curSelectedEvent.subEventsData.length)
+				subEventIdx = 0;
+		} else {
 			subEventIdx = 0;
 		}
 		updateEventsUI();
@@ -1579,8 +1541,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		new SeparateSubEventAction(curSelectedEvent, subEventIdx);
 	}
 
-	function addEventsUI():Void
-	{
+	function addEventsUI():Void {
 		var tab_group_event = new FlxUI(null, UI_box);
 		tab_group_event.name = 'Event';
 
@@ -1590,7 +1551,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		eventStepperStrumTime.name = 'eventNote_strumTime';
 		blockPressWhileTypingOnStepper.push(eventStepperStrumTime);
 
-		var separateButton = newFlxUIButton(eventStepperStrumTime.x + eventStepperStrumTime.width + 10, eventStepperStrumTime.y, "Separate", subEventSeparate, false);
+		var separateButton = newFlxUIButton(eventStepperStrumTime.x + eventStepperStrumTime.width + 10, eventStepperStrumTime.y, "Separate", subEventSeparate,
+			false);
 		separateButton.name = 'eventNote_separateSub';
 		separateButton.color = FlxColor.ORANGE;
 		separateButton.label.color = FlxColor.WHITE;
@@ -1602,37 +1564,27 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		for (i in 0...eventStuff.length)
 			leEvents.push(eventStuff[i][0]);
 
-		eventDropDown = newFlxUIDropDownMenu(
-			10, 80, 
-			FlxUIDropDownMenu.makeStrIdLabelArray(leEvents, true), 
-			function(pressed:String) {
-				var idx:Int = Std.parseInt(pressed);
-				
-				if (idx > 0){
-					var data = eventStuff[idx-1];
-					if (data != null){
-						setSelectedEventType(data[0]);
-						eventNameInput.text = data[0];
-						eventDescText.text = data[1];
-					}
-				}else{
-					eventDescText.text = "Type a custom event!";
-					eventNameInput.text = "";
-					eventNameInput.exists = true;
-					eventNameInput.hasFocus = true;
+		eventDropDown = newFlxUIDropDownMenu(10, 80, FlxUIDropDownMenu.makeStrIdLabelArray(leEvents, true), function(pressed:String) {
+			var idx:Int = Std.parseInt(pressed);
+
+			if (idx > 0) {
+				var data = eventStuff[idx - 1];
+				if (data != null) {
+					setSelectedEventType(data[0]);
+					eventNameInput.text = data[0];
+					eventDescText.text = data[1];
 				}
+			} else {
+				eventDescText.text = "Type a custom event!";
+				eventNameInput.text = "";
+				eventNameInput.exists = true;
+				eventNameInput.hasFocus = true;
 			}
-		);
+		});
 		blockPressWhileScrolling.push(eventDropDown);
 
-		eventNameInput = newFlxUIInputText(
-			eventDropDown.header.text.x, eventDropDown.header.text.y, 
-			Math.floor(eventDropDown.header.text.fieldWidth), 
-			eventDropDown.header.text.text,
-			eventDropDown.header.text.size,
-			FlxColor.BLACK,
-			FlxColor.TRANSPARENT,
-		);
+		eventNameInput = newFlxUIInputText(eventDropDown.header.text.x, eventDropDown.header.text.y, Math.floor(eventDropDown.header.text.fieldWidth),
+			eventDropDown.header.text.text, eventDropDown.header.text.size, FlxColor.BLACK, FlxColor.TRANSPARENT,);
 
 		eventNameInput.x -= eventDropDown.x;
 		eventNameInput.y -= eventDropDown.y;
@@ -1664,12 +1616,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		removeButton.color = FlxColor.RED;
 		removeButton.label.color = FlxColor.WHITE;
 		removeButton.resize(20, 20);
-		
+
 		var addButton = newFlxUIButton(removeButton.x + removeButton.width + 10, removeButton.y, '+', addNewSubEvent, false);
 		addButton.name = 'eventNote_addSub';
 		addButton.color = FlxColor.GREEN;
 		addButton.label.color = FlxColor.WHITE;
-		addButton.resize(20, 20);		
+		addButton.resize(20, 20);
 
 		var moveLeftButton = newFlxUIButton(addButton.x + addButton.width + 20, addButton.y, '<', subEventLeft);
 		moveLeftButton.name = 'eventNote_subLeft';
@@ -1680,7 +1632,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		moveRightButton.name = 'eventNote_subRight';
 		moveRightButton.label.color = FlxColor.WHITE;
 		moveRightButton.resize(20, 20);
-		
+
 		selectedEventText = new FlxText(addButton.x - 100, addButton.y - 6, (moveRightButton.x - addButton.x) + 186, 'No event stack selected');
 		selectedEventText.y -= selectedEventText.height;
 		selectedEventText.alignment = CENTER;
@@ -1690,7 +1642,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		td.anchor = new flixel.addons.ui.Anchor(0, 2, "center", "bottom", "center", "top");
 		td.style.bodyWidth = 172;
 		tooltips.add(moveLeftButton, td);
-		
+
 		var td = simpleTip("Move right", "Select the right event.\nHold SHIFT to change the order of the selected event instead");
 		td.anchor = new flixel.addons.ui.Anchor(0, 2, "center", "bottom", "center", "top");
 		td.style.bodyWidth = 172;
@@ -1709,7 +1661,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		tab_group_event.add(eventDescText);
 
-		tab_group_event.add(new FlxText(value1InputText.x, value1InputText.y - 20, 0, "Value 1:"));	
+		tab_group_event.add(new FlxText(value1InputText.x, value1InputText.y - 20, 0, "Value 1:"));
 		tab_group_event.add(value1InputText);
 		tab_group_event.add(new FlxText(value2InputText.x, value2InputText.y - 20, 0, "Value 2:"));
 		tab_group_event.add(value2InputText);
@@ -1730,37 +1682,40 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	var waveformTrackDropDown:FlxUIDropDownMenu;
 	var waveformTrack:Null<FlxSound> = null;
+	#if FLX_MOUSE
 	var trackVolumeSlider:FlxUISlider;
+	#end
 
-	function selectTrack(trackName:String){
-		waveformTrack = soundTracksMap.get(trackName); 
+	function selectTrack(trackName:String) {
+		waveformTrack = soundTracksMap.get(trackName);
 
-		if (waveformTrack != null){
+		if (waveformTrack != null) {
 			waveformTrackDropDown.selectedId = trackName;
-
+			#if FLX_MOUSE
 			trackVolumeSlider.value = waveformTrack.volume;
 			trackVolumeSlider.visible = true;
-		/*}else{
-			trackVolumeSlider.visible = false;*/
+			#end
+			/*}else{
+				trackVolumeSlider.visible = false; */
 		}
-		
+
 		doUpdateWaveform = true;
 		_session.selectedTrack = trackName;
 	}
 
-	function changeSelectedTrackVolume(val:Float)
-	{
+	function changeSelectedTrackVolume(val:Float) {
 		if (waveformTrack != null)
 			waveformTrack.volume = val;
 		/*else
-			trace("Erm. No track is selected!");*/
-		
+			trace("Erm. No track is selected!"); */
+		#if FLX_MOUSE
 		trackVolumeSlider.value = val;
+		#end
 	}
 
 	function getSongPath(file:String = "") {
 		var path = Reflect.field(_song, "_path");
-		path = path==null ? file : Path.addTrailingSlash(Path.directory(path)) + file;
+		path = path == null ? file : Path.addTrailingSlash(Path.directory(path)) + file;
 		trace(path);
 		return path;
 	}
@@ -1789,7 +1744,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		////
 		function onOpenMetadata(resource) {
-			var str:String = (resource:Bytes).toString();
+			var str:String = (resource : Bytes).toString();
 			if (str != null && str.length > 0) {
 				var data:Dynamic = Json.parse(str);
 				_song.metadata = data; // kinda dangerous
@@ -1803,13 +1758,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			}
 		}
 
-		var loadButton = newFlxUIButton(10, extraInfoInputText.y + 30, "Load Metadata", function() {			
+		var loadButton = newFlxUIButton(10, extraInfoInputText.y + 30, "Load Metadata", function() {
 			FileUtil.showOpenDialog("Load Metadata", getSongPath("metadata.json"), ["JSON file", "*.json"], onOpenMetadata);
 		});
 
 		////
-		var saveButton = newFlxUIButton(10, loadButton.y + 30, "Save Metadata", function()
-		{
+		var saveButton = newFlxUIButton(10, loadButton.y + 30, "Save Metadata", function() {
 			_song.metadata.songName = songNameInputText.text;
 			_song.metadata.artist = artistInputText.text;
 			_song.metadata.charter = charterInputText.text;
@@ -1826,7 +1780,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		tab_group.add(new FlxText(charterInputText.x, charterInputText.y - 15, 0, 'Charter:'));
 		tab_group.add(new FlxText(modcharterInputText.x, modcharterInputText.y - 15, 0, 'Modcharter:'));
 		tab_group.add(new FlxText(extraInfoInputText.x, extraInfoInputText.y - 15, 0, 'Extra Info:'));
-		
+
 		tab_group.add(songNameInputText);
 		tab_group.add(artistInputText);
 		tab_group.add(charterInputText);
@@ -1836,7 +1790,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		tab_group.add(loadButton);
 		tab_group.add(saveButton);
 
-		tab_group.add(new FlxText(10, saveButton.y + 30, UI_box.width - 20, 'NOTE: Metadata is saved and loaded as a separate file, it will not be included in the saved chart file!'));
+		tab_group.add(new FlxText(10, saveButton.y + 30, UI_box.width - 20,
+			'NOTE: Metadata is saved and loaded as a separate file, it will not be included in the saved chart file!'));
 
 		UI_box.addGroup(tab_group);
 	}
@@ -1853,30 +1808,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		for (trackName in soundTracksMap.keys())
 			trackNamesArray.push(trackName);
 
-		waveformTrackDropDown = newFlxUIDropDownMenu(
-			col1X, 80, 
-			FlxUIDropDownMenu.makeStrIdLabelArray(trackNamesArray, false), 
-			selectTrack
-		);
+		waveformTrackDropDown = newFlxUIDropDownMenu(col1X, 80, FlxUIDropDownMenu.makeStrIdLabelArray(trackNamesArray, false), selectTrack);
 		blockPressWhileScrolling.push(waveformTrackDropDown);
-
-		trackVolumeSlider = new CustomFlxUISlider(
-			this, 
-			'_curTrackVolume', 
-			col2X, 
-			waveformTrackDropDown.y - 15, 
-			0.0, 1.0, 
-			115, 
-			15, 
-			5, 
-			FlxColor.WHITE, 
-			FlxColor.BLACK
-		);
+		#if FLX_MOUSE
+		trackVolumeSlider = new CustomFlxUISlider(this, '_curTrackVolume', col2X, waveformTrackDropDown.y - 15, 0.0, 1.0, 115, 15, 5, FlxColor.WHITE,
+			FlxColor.BLACK);
 		trackVolumeSlider.nameLabel.text = 'Track Volume';
 		trackVolumeSlider.setVariable = false;
 		trackVolumeSlider.callback = changeSelectedTrackVolume;
 		blockScrollWhileHovering.push(trackVolumeSlider);
-
+		#end
 		////////
 		var xPos = col2X;
 		var startY = 140;
@@ -1884,13 +1825,15 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var sliderHitVol = new CustomFlxUISlider(this, 'hitsoundVolume', xPos, startY, 0, 1, 115, 15, 5, FlxColor.WHITE, FlxColor.BLACK);
 		sliderHitVol.nameLabel.text = 'Hitsound Volume';
 		sliderHitVol.value = hitsoundVolume;
+		#if FLX_MOUSE
 		blockScrollWhileHovering.push(sliderHitVol);
-
+		#end
 		var sliderRate = new CustomFlxUISlider(this, 'playbackSpeed', xPos, startY + 65, 0.5, 3, 115, 15, 5, FlxColor.WHITE, FlxColor.BLACK);
 		sliderRate.nameLabel.text = 'Playback Rate';
 		sliderRate.value = playbackSpeed;
+		#if FLX_MOUSE
 		blockScrollWhileHovering.push(sliderRate);
-
+		#end
 		////////
 		var xPos = col1X;
 
@@ -1901,7 +1844,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var playSoundDad = new FlxUICheckBox(xPos, startY + 30, null, null, 'Play Hitsound (Opponent notes)', 100);
 		playSoundDad.callback = () -> options.playSoundDad = playSoundDad.checked;
 		playSoundDad.checked = options.playSoundDad == true;
-	
+
 		var playSoundEvents = new FlxUICheckBox(xPos, startY + 60, null, null, 'Play Hitsound (Event notes)', 100);
 		playSoundEvents.callback = () -> options.playSoundEvents = playSoundEvents.checked;
 		playSoundEvents.checked = options.playSoundEvents == true;
@@ -1914,12 +1857,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var yPos = startY + 120 + 30;
 
 		var disableAutoScrolling = new FlxUICheckBox(col1X, yPos, null, null, "Disable Section Autoscroll", 120);
-		disableAutoScrolling.callback = () -> {options.noAutoScroll = disableAutoScrolling.checked;}
+		disableAutoScrolling.callback = () -> {
+			options.noAutoScroll = disableAutoScrolling.checked;
+		}
 		disableAutoScrolling.checked = options.noAutoScroll == true;
 
 		////////
 		var metronome = new FlxUICheckBox(10, 24, null, null, "Enabled", 100);
-		metronome.callback = () -> {options.metronome = metronome.checked;}
+		metronome.callback = () -> {
+			options.metronome = metronome.checked;
+		}
 		metronome.checked = options.metronome == true;
 
 		metronomeStepper = newFlxUINumericStepper(metronome.x + 100, metronome.y, 5, Conductor.bpm, 1, 9000, 3);
@@ -1956,8 +1903,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		tab_group_chart.add(new FlxText(waveformTrackDropDown.x, waveformTrackDropDown.y - 15, 0, "Track"));
 		tab_group_chart.add(waveformTrackDropDown);
+		#if FLX_MOUSE
 		tab_group_chart.add(trackVolumeSlider);
-
+		#end
 		tab_group_chart.add(preferencesButton);
 
 		UI_box.addGroup(tab_group_chart);
@@ -1997,7 +1945,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			options.gridColor1 = 0xffe7e6e6;
 			options.gridColor2 = 0xffd9d5d5;
 			saveOptions();
-			
+
 			changeColor1.color = options.gridColor1;
 			changeColor2.color = options.gridColor2;
 			reloadGridLayer(false);
@@ -2013,7 +1961,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			if (reloadBG(text)) {
 				options.bgTexture = text;
 				saveOptions();
-			}else {
+			} else {
 				bgTextureInput.text = options.bgTexture;
 			}
 		}
@@ -2033,13 +1981,11 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		};
 		check_vsliceMouseMode.checked = options.vsliceMouseMode == true;
 
-
 		var check_mouseScrollingQuant = new FlxUICheckBox(0, 0, null, null, "Mouse Scrolling Quantization", 100);
 		check_mouseScrollingQuant.callback = function() {
 			options.mouseScrollingQuant = check_mouseScrollingQuant.checked;
 		};
 		check_mouseScrollingQuant.checked = options.mouseScrollingQuant == true;
-
 
 		var check_vortex = new FlxUICheckBox(0, 0, null, null, "Vortex Editor", 100);
 		check_vortex.callback = function() {
@@ -2097,7 +2043,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				trackNamesArray.push(trackName);
 
 			waveformTrackDropDown.setData(FlxUIDropDownMenu.makeStrIdLabelArray(trackNamesArray, false));
-			
+
 			selectTrack(_session.selectedTrack);
 		});
 
@@ -2109,14 +2055,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		tab_group_tracks.add(oppInput);
 		tab_group_tracks.add(reloadButton);
 		tab_group_tracks.add(new FlxText(10, reloadButton.y + 45, 0, 'Separate multiple tracks with a comma\nEx: "Voices1,Voices2"'));
-		
+
 		UI_box.addGroup(tab_group_tracks);
 	}
 
 	var tracksCompleted:Bool = false;
 
-	function loadTracks():Void
-	{
+	function loadTracks():Void {
 		Conductor.pauseSong();
 		Conductor.songPosition = sectionStartTime();
 
@@ -2155,25 +2100,25 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					Paths.track(songId, trackName);
 			}
 
-			if (file == null || (file is Sound && (file:Sound).length <= 0)) 
+			if (file == null || (file is Sound && (file : Sound).length <= 0))
 				continue;
 
 			var newTrack = createMusicTrack();
 			newTrack.loadEmbedded(file);
 			newTrack.time = Conductor.songPosition;
-			
+
 			songLength = Math.max(songLength, newTrack.length);
 
 			soundTracksMap.set(trackName, newTrack);
 			tracks.push(newTrack);
 		}
-		
+
 		inst = soundTracksMap.get(_song.tracks.inst[0]);
 		if (inst == null)
 			inst = createMusicTrack();
 		else
 			inst.volume = (tracks.length == 1) ? 1.0 : 0.6;
-		
+
 		for (id => track in soundTracksMap) {
 			if (track == null)
 				trace('Failed to load track: ' + id);
@@ -2209,22 +2154,19 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var ui_end = chart_grid_end + ui_width_grid_snapped + boxWidth;
 
 		var ui_space_leftover = (FlxG.width - chart_grid_end) - ui_width_grid_snapped;
-		
-		if (ui_space_leftover < 0){
+
+		if (ui_space_leftover < 0) {
 			ui_start += ui_space_leftover;
 			camPos.x -= ui_space_leftover;
-		}else if (ui_space_leftover <= GRID_SIZE * 2){
+		} else if (ui_space_leftover <= GRID_SIZE * 2) {
 			ui_start += ui_space_leftover / 2;
-		}else if (ui_space_leftover > GRID_SIZE * 2){
+		} else if (ui_space_leftover > GRID_SIZE * 2) {
 			ui_start += ui_space_leftover - GRID_SIZE;
 		}
 
 		UI_box.setPosition(ui_start, 25);
 
-		historyDisplay.setPosition(
-			UI_box.x + UI_box.width - 250,
-			FlxG.height - progressBG.height - 5 - 16 * 10
-		);
+		historyDisplay.setPosition(UI_box.x + UI_box.width - 250, FlxG.height - progressBG.height - 5 - 16 * 10);
 	}
 
 	private function updateDiscordRPC() {
@@ -2234,15 +2176,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		#end
 	}
 
-	override function getEvent(id:String, sender:Dynamic, data:Dynamic, ?params:Array<Dynamic>)
-	{
+	override function getEvent(id:String, sender:Dynamic, data:Dynamic, ?params:Array<Dynamic>) {
 		var name:Null<String> = sender.name;
 
-		if (id == FlxUICheckBox.CLICK_EVENT)
-		{
+		if (id == FlxUICheckBox.CLICK_EVENT) {
 			var check:FlxUICheckBox = cast sender;
-			switch (name)
-			{
+			switch (name) {
 				case 'check_mustHit':
 					new ChangeMustHitSectionAction(curSection, FlxG.keys.pressed.CONTROL);
 
@@ -2256,7 +2195,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				case 'check_changeBPM':
 					_song.notes[curSection].bpm = stepperSectionBPM.value;
 					_song.notes[curSection].changeBPM = check.checked;
-					
+
 					Conductor.mapBPMChanges(_song);
 					doUpdateGridObjects = true;
 					updateNoteSteps();
@@ -2265,11 +2204,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				case "check_altAnim":
 					_song.notes[curSection].altAnim = check.checked;
 			}
-		}
-		else if (id == FlxUINumericStepper.CHANGE_EVENT)
-		{
+		} else if (id == FlxUINumericStepper.CHANGE_EVENT) {
 			var nums:FlxUINumericStepper = cast sender;
-			switch(name) {
+			switch (name) {
 				case 'metronome_BPM':
 					metroInterval = (60 / nums.value) * 1000;
 
@@ -2279,12 +2216,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					doUpdateGridObjects = true;
 					updateNoteSteps();
 					updateEventSteps();
-				
+
 				case 'song_keyCount':
 					updateKeyCount(Std.int(nums.value));
 				case 'song_speed':
 					_song.speed = nums.value;
-				
+
 				case 'song_bpm':
 					_song.bpm = nums.value;
 					Conductor.mapBPMChanges(_song);
@@ -2305,23 +2242,20 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				case 'note_strumTime':
 					if (selectedNotes.length > 0) {
 						var prev = selectedNotes.strumTime;
-						new DynamicAction(() -> selectedNotes.strumTime=nums.value, () -> selectedNotes.strumTime=prev);
+						new DynamicAction(() -> selectedNotes.strumTime = nums.value, () -> selectedNotes.strumTime = prev);
 						doUpdateGridObjects = true;
 						updateNoteSteps();
 					} else {
 						sender.value = 0;
 					}
-				
+
 				case 'note_susLength':
 					if (selectedNotes.length > 0) {
 						// Length can't go below 0, so if you're changing the length of multiple notes with differing initial lengths then yeah, hard to reverse.
-						new GroupAction(
-							"Change Hold Length",
-							[for (note in selectedNotes)
+						new GroupAction("Change Hold Length", [
+							for (note in selectedNotes)
 								new ChangeSustainAction(note, nums.value, true)
-							]
-						);
-						
+						]);
 					} else {
 						sender.value = 0;
 					}
@@ -2332,8 +2266,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					doUpdateGridObjects = true;
 					updateNoteSteps();
 			}
-		}
-		else if(id == FlxUIInputText.CHANGE_EVENT) {
+		} else if (id == FlxUIInputText.CHANGE_EVENT) {
 			var sender:FlxUIInputText = cast sender;
 			switch (name) {
 				case 'song_songId':
@@ -2368,47 +2301,40 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					_song.metadata.modcharter = sender.text;
 				case 'metadata_extraInfo':
 					_song.metadata.extraInfo = sender.text.length == 0 ? [] : sender.text.split(',');
-				
+
 				case 'tracks_inst':
 					_song.tracks.inst = sender.text.split(',');
 				case 'tracks_player':
 					_song.tracks.player = sender.text.split(',');
 				case 'tracks_opponent':
 					_song.tracks.opponent = sender.text.split(',');
-			}	
-		}
-		else if (id == FlxUISlider.CHANGE_EVENT)
-		{
+			}
+		} else if (id == FlxUISlider.CHANGE_EVENT) {
 			var sender:CustomFlxUISlider = cast sender;
-
-			
 		}
 
 		// FlxG.log.add(id + " WEED " + sender + " WEED " + data + " WEED " + params);
 	}
 
-	function getSectionStartTime(sec:Int):Float
-	{
+	function getSectionStartTime(sec:Int):Float {
 		var daBPM:Float = _song.bpm;
 		var daPos:Float = 0;
 
-		for (i in 0...sec)
-		{
-			if(_song.notes[i] == null)
+		for (i in 0...sec) {
+			if (_song.notes[i] == null)
 				continue;
-			
+
 			if (_song.notes[i].changeBPM)
 				daBPM = _song.notes[i].bpm;
-			
+
 			daPos += getSectionBeats(i) * (1000 * 60 / daBPM);
 		}
 		return daPos;
 	}
 
-	function getSectionStartStep(sec:Int):Float
-	{
+	function getSectionStartStep(sec:Int):Float {
 		var daStep:Float = 0;
-		for (i in 0...sec)			
+		for (i in 0...sec)
 			daStep += getSectionBeats(i) * 4;
 
 		return daStep;
@@ -2416,7 +2342,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	inline function sectionStartTime(add:Int = 0):Float
 		return getSectionStartTime(curSection + add);
-	
+
 	function snapTime(time:Float, snap:Float) {
 		var bmpEventTime = Conductor.getBPMFromSeconds(time).songTime;
 		return CoolMath.snap(time - bmpEventTime, snap) + bmpEventTime;
@@ -2425,7 +2351,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	function changeQuantization(value:Int = 0, isAbs = false) {
 		curQuant = isAbs ? value : CoolUtil.updateIndex(curQuant, value, quantizations.length);
 		quantizationMult = 16 / quantizations[curQuant];
-		
+
 		quantTxt.text = "Beat Snap: 1 / " + quantizations[curQuant];
 		quantArrowColorSwap.setHSBIntArray(ClientPrefs.quantHSV[curQuant]);
 	}
@@ -2436,7 +2362,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	var selectionBoxSpr:FlxSprite;
 	var selectionOrigin:FlxPoint;
 	var colorSine:Float = 0;
-	//// sustain note dragging 
+	//// sustain note dragging
 	var startDummyY:Null<Float> = null;
 	var curDummyY:Null<Float> = null;
 
@@ -2449,7 +2375,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		Conductor.resumeSong();
 
 	override function updateSongPosition(?_:FlxSound) {
-		//Conductor.songSyncMode = LAST_MIX; // fuck it let's see how it behaves
+		// Conductor.songSyncMode = LAST_MIX; // fuck it let's see how it behaves
 		Conductor.update();
 	}
 
@@ -2466,17 +2392,18 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			}
 
 			/*
-			if (PlayState.SONG != null) {
-				if (oldStep < curStep)
-					updateSection();
-				else
-					rollbackSection();
-			}
-			*/
+				if (PlayState.SONG != null) {
+					if (oldStep < curStep)
+						updateSection();
+					else
+						rollbackSection();
+				}
+			 */
 		}
 	}
 
 	var inputBlocked = false;
+
 	function checkIsTyping():Bool {
 		for (stepper in blockPressWhileTypingOnStepper) {
 			@:privateAccess
@@ -2504,13 +2431,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			if (FlxG.mouse.overlaps(dropDownMenu.dropPanel))
 				return false;
 		}
-
+		#if FLX_MOUSE
 		for (slider in blockScrollWhileHovering) {
 			@:privateAccess
 			if (slider._justHovered)
 				return false;
 		}
-
+		#end
 		for (stepper in blockPressWhileTypingOnStepper) {
 			if (stepper.hoveringText)
 				return false;
@@ -2519,8 +2446,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		return true;
 	}
 
-	override function update(elapsed:Float)
-	{
+	override function update(elapsed:Float) {
 		if (_song == null) {
 			super.update(elapsed);
 			return;
@@ -2531,14 +2457,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		if (!options.noAutoScroll) {
 			if (Conductor.songPosition > songLength) {
-				//trace('Went past song duration: (${Conductor.songPosition} / $songLength), going back to first section');
+				// trace('Went past song duration: (${Conductor.songPosition} / $songLength), going back to first section');
 				changeSection(0, true);
-			}
-			else if (Conductor.songPosition < 0) {
+			} else if (Conductor.songPosition < 0) {
 				Conductor.songPosition += songLength;
 				changeSection(_song.notes.length - 1);
-			}
-			else if (Conductor.songPosition >= currentSectionEnd) {
+			} else if (Conductor.songPosition >= currentSectionEnd) {
 				while (Conductor.songPosition >= currentSectionEnd) {
 					var nextSection:Int = curSection + 1;
 					if (_song.notes[nextSection] == null) {
@@ -2550,8 +2474,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				}
 				currentSectionStart = sectionStartTime();
 				onSectionChange();
-			}
-			else if (Conductor.songPosition < currentSectionStart) {
+			} else if (Conductor.songPosition < currentSectionStart) {
 				while (Conductor.songPosition < currentSectionStart) {
 					curSection = curSection - 1;
 					currentSectionStart = sectionStartTime();
@@ -2563,16 +2486,20 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		updateSteps();
 
-		bpmTxt.text =
-		"Time: " + FlxMath.roundDecimal(Conductor.songPosition / 1000, 2) + " / " + FlxMath.roundDecimal(songLength / 1000, 2) +
-		"\n" +
-		'\nBPM: ${Conductor.bpm}' + (Conductor.bpmChangeMap.length <= 1 ? '' : ' ($curBPMChangeIndex / ${Conductor.bpmChangeMap.length - 1})') +
-		'\nSection: $curSection' +
-		"\nBeat: " + floorDecimal(curDecBeat, 2) +
-		'\nStep: $curStep';
-
+		bpmTxt.text = "Time: "
+			+ FlxMath.roundDecimal(Conductor.songPosition / 1000, 2)
+			+ " / "
+			+ FlxMath.roundDecimal(songLength / 1000, 2)
+			+ "\n"
+			+ '\nBPM: ${Conductor.bpm}'
+			+ (Conductor.bpmChangeMap.length <= 1 ? '' : ' ($curBPMChangeIndex / ${Conductor.bpmChangeMap.length - 1})')
+			+ '\nSection: $curSection'
+			+ "\nBeat: "
+			+ floorDecimal(curDecBeat, 2)
+			+ '\nStep: $curStep';
+		#if FLX_MOUSE
 		progressBar.minLabel.text = formatTime(Conductor.songPosition);
-
+		#end
 		////
 		if (doUpdateGridLayer) {
 			doUpdateGridLayer = false;
@@ -2607,7 +2534,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		////
 		if (strumLineNotes.visible = quantArrow.visible = options.vortex) {
 			var alpha = Conductor.playing ? 1 : 0.35;
-			for (receptor in strumLineNotes){
+			for (receptor in strumLineNotes) {
 				receptor.y = strumLine.y;
 				receptor.alpha = alpha;
 			}
@@ -2625,11 +2552,11 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				note.color = sineColor;
 			else
 				note.color = 0xFFFFFFFF;
-			
+
 			if (note.strumTime <= Conductor.songPosition) {
 				if (inst.playing && !note.wasGoodHit) {
 					var strum:StrumNote = strumLineNotes.getFirst(strum -> (strum.exists && strum.ID == note.realColumn));
-					
+
 					if (note.column >= 0) {
 						if (!note.ignoreNote) {
 							var soundAllowed = !note.hitsoundDisabled && (note.mustPress ? options.playSoundBf : options.playSoundDad);
@@ -2638,7 +2565,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 								playedSound[note.realColumn] = true;
 							}
 						}
-					}else {
+					} else {
 						if (options.playSoundEvents)
 							hitsound.play(true);
 					}
@@ -2651,7 +2578,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 				note.wasGoodHit = true;
 				note.alpha = 0.4;
-			}else {
+			} else {
 				note.wasGoodHit = false;
 				note.alpha = 1;
 			}
@@ -2690,13 +2617,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			}
 			if (FlxG.keys.justPressed.M) {
 				new ChangeMustHitSectionAction(curSection, true);
-			}	
+			}
 			return;
 		}
 
 		if (FlxG.keys.justPressed.M) {
 			new ChangeMustHitSectionAction(curSection, false);
-		}	
+		}
 
 		if (selectedNotes.length > 0) {
 			var change = 0;
@@ -2705,32 +2632,26 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			if (FlxG.keys.justPressed.Q)
 				change--;
 			if (change != 0) {
-				new GroupAction(
-					"Change Hold Length",
-					[for (note in selectedNotes)
+				new GroupAction("Change Hold Length", [
+					for (note in selectedNotes)
 						new ChangeSustainAction(note, change * Conductor.stepCrochet, false)
-					]
-				);
+				]);
 			}
 
 			if (FlxG.keys.justPressed.DELETE) {
-				new GroupAction(
-					"Remove Notes",
-					[for (obj in selectedNotes.copy()) {
-						if (NoteData.isNoteData(obj))
-							new RemoveNoteAction(curSection, cast obj);
-						else
-							new RemoveEventNoteAction(cast obj);
-					}]
-				);
+				new GroupAction("Remove Notes", [
+					for (obj in selectedNotes.copy()) {
+						if (NoteData.isNoteData(obj)) new RemoveNoteAction(curSection, cast obj); else new RemoveEventNoteAction(cast obj);
+					}
+				]);
 			}
 		}
 
-		if(FlxG.keys.justPressed.Z && curZoom > 0) {
+		if (FlxG.keys.justPressed.Z && curZoom > 0) {
 			--curZoom;
 			updateZoom();
 		}
-		if(FlxG.keys.justPressed.X && curZoom < zoomList.length-1) {
+		if (FlxG.keys.justPressed.X && curZoom < zoomList.length - 1) {
 			curZoom++;
 			updateZoom();
 		}
@@ -2739,59 +2660,61 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			if (FlxG.keys.pressed.SHIFT) {
 				if (--UI_box.selected_tab < 0)
 					UI_box.selected_tab = UI_box.get_numTabs() - 1;
-			} else {					
+			} else {
 				if (++UI_box.selected_tab < 0)
 					UI_box.selected_tab = 0;
 			}
 		}
 
 		if (FlxG.keys.justPressed.SPACE)
-			(Conductor.playing) ? pauseTracks() : resumeTracks();
+			(Conductor.playing)
+		?pauseTracks
+		() : resumeTracks
+		();
 
 		if (FlxG.keys.justPressed.R)
 			changeSection(FlxG.keys.pressed.SHIFT ? 0 : curSection, true);
 
-		if (FlxG.keys.pressed.W || FlxG.keys.pressed.S)
-		{
+		if (FlxG.keys.pressed.W || FlxG.keys.pressed.S) {
 			var mult:Float = (FlxG.keys.pressed.S) ? 1.0 : -1.0;
-			if (FlxG.keys.pressed.CONTROL) mult *= 0.25;
-			else if (FlxG.keys.pressed.SHIFT) mult *= 4;
+			if (FlxG.keys.pressed.CONTROL)
+				mult *= 0.25;
+			else if (FlxG.keys.pressed.SHIFT)
+				mult *= 4;
 
 			pauseTracks();
 			Conductor.songPosition += 720 * elapsed * mult;
 		}
 
 		//
-		if(FlxG.keys.justPressed.RIGHT){
+		if (FlxG.keys.justPressed.RIGHT) {
 			changeQuantization(1);
-		}
-		else if(FlxG.keys.justPressed.LEFT){
+		} else if (FlxG.keys.justPressed.LEFT) {
 			changeQuantization(-1);
 		}
 
-		//ARROW VORTEX SHIT NO DEADASS
-		if(options.vortex){
+		// ARROW VORTEX SHIT NO DEADASS
+		if (options.vortex) {
 			var controlArray:Array<Bool> = [
-				FlxG.keys.justPressed.ONE, FlxG.keys.justPressed.TWO, FlxG.keys.justPressed.THREE, FlxG.keys.justPressed.FOUR,
+				 FlxG.keys.justPressed.ONE, FlxG.keys.justPressed.TWO, FlxG.keys.justPressed.THREE, FlxG.keys.justPressed.FOUR,
 				FlxG.keys.justPressed.FIVE, FlxG.keys.justPressed.SIX, FlxG.keys.justPressed.SEVEN, FlxG.keys.justPressed.EIGHT
 			];
 			var holdArray:Array<Bool> = [
-				FlxG.keys.pressed.ONE, FlxG.keys.pressed.TWO, FlxG.keys.pressed.THREE, FlxG.keys.pressed.FOUR,
+				 FlxG.keys.pressed.ONE, FlxG.keys.pressed.TWO, FlxG.keys.pressed.THREE, FlxG.keys.pressed.FOUR,
 				FlxG.keys.pressed.FIVE, FlxG.keys.pressed.SIX, FlxG.keys.pressed.SEVEN, FlxG.keys.pressed.EIGHT
 			];
 
-			if (heldNotesVortex.length > 0)
-			{
+			if (heldNotesVortex.length > 0) {
 				var doUpdate:Bool = false;
 
-				for(i in 0...holdArray.length){
-					if (holdArray[i]){
+				for (i in 0...holdArray.length) {
+					if (holdArray[i]) {
 						var note = heldNotesVortex[i];
-						if (note != null){
+						if (note != null) {
 							note.sustainLength = CoolMath.snap(Conductor.songPosition - note.strumTime, Conductor.stepCrochet);
 							doUpdate = true;
 						}
-					}else {
+					} else {
 						heldNotesVortex[i] = null;
 					}
 				}
@@ -2802,18 +2725,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				}
 			}
 
-			for (i in 0...controlArray.length)
-			{
+			for (i in 0...controlArray.length) {
 				if (controlArray[i]) {
 					var delnote = false;
 
 					if (strumLineNotes.members[i].overlaps(curRenderedNotes)) {
-						var c:Int =i%_song.keyCount;
+						var c:Int = i % _song.keyCount;
 						var p = FlxPoint.get(strumLineNotes.members[i].x + 1, strumLine.y + 1);
 						for (note in curRenderedNotes) {
 							if (note != null && note.exists && note.alive) {
 								if (note.column == c && note.overlapsPoint(p)) {
-									//trace('tryin to delete note...');
+									// trace('tryin to delete note...');
 									deleteNote(note);
 									delnote = true;
 									break;
@@ -2827,7 +2749,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 						addNote(Conductor.songPosition, i, currentNoteType, false);
 				}
 			}
-		}	
+		}
 
 		if (FlxG.keys.justPressed.UP || FlxG.keys.justPressed.DOWN) {
 			pauseTracks();
@@ -2837,12 +2759,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			FlxTween.tween(Conductor, {songPosition: feces}, 0.1, {ease: FlxEase.circOut});
 		}
-		
+
 		var shiftThing:Int = 1;
 		if (FlxG.keys.pressed.SHIFT)
 			shiftThing = 4;
 
-		for (i in curSection ... curSection + shiftThing + 1) {
+		for (i in curSection...curSection + shiftThing + 1) {
 			if (_song.notes[i] == null) {
 				if (getSectionStartTime(i) < inst.length)
 					insertSection(i);
@@ -2851,19 +2773,20 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		if (FlxG.keys.justPressed.A) {
 			var nextSection:Int = curSection - shiftThing;
-			if (nextSection < 0) nextSection += _song.notes.length;
+			if (nextSection < 0)
+				nextSection += _song.notes.length;
 			changeSection(nextSection);
 		}
 		if (FlxG.keys.justPressed.D) {
 			var nextSection:Int = (curSection + shiftThing) % _song.notes.length;
 			changeSection(nextSection);
 		}
-		
+
 		if (FlxG.keys.justPressed.F1) {
 			tipGroup.exists = !tipGroup.exists;
 			txtGroup.exists = !tipGroup.exists;
 		}
-		
+
 		if (FlxG.keys.justPressed.F6) {
 			historyDisplay.exists = !historyDisplay.exists;
 			options.showHistoryDisplay = historyDisplay.exists;
@@ -2881,8 +2804,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			FlxG.sound.pause();
 
 			LoadingState.loadAndSwitchState(new PlayState());
-		}
-		else if (FlxG.keys.justPressed.ESCAPE) {
+		} else if (FlxG.keys.justPressed.ESCAPE) {
 			showWarning('Go back to the menus?\n\nUnsaved progress will be lost', function() {
 				PlayState.chartingMode = false;
 				MusicBeatState.switchState(new funkin.states.editors.MasterEditorMenu());
@@ -2892,12 +2814,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	}
 
 	function updateMouse(elapsed:Float) {
-		FlxG.mouse.visible = true; //cause reasons. trust me
+		FlxG.mouse.visible = true; // cause reasons. trust me
 
 		var movedDummyY:Bool = false;
 		var onIcons:Bool = FlxG.mouse.overlaps(iconBG);
 		var onTimeBar:Bool = !onIcons && FlxG.mouse.overlaps(progressBG);
-		var onGrid:Bool = !onIcons && !onTimeBar && !FlxG.mouse.overlaps(progressBG)
+		var onGrid:Bool = !onIcons
+			&& !onTimeBar
+			&& !FlxG.mouse.overlaps(progressBG)
 			&& FlxG.mouse.x >= gridBG.x
 			&& FlxG.mouse.x < gridBG.x + gridBG.width
 			&& FlxG.mouse.y >= gridBG.y
@@ -2909,7 +2833,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				new ChangeMustHitSectionAction(curSection, FlxG.keys.pressed.CONTROL);
 		}
 
-		if (onGrid){
+		if (onGrid) {
 			dummyArrow.visible = true;
 			dummyArrow.x = Math.floor(FlxG.mouse.x / GRID_SIZE) * GRID_SIZE;
 
@@ -2919,17 +2843,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			dummyArrow.y = (FlxG.keys.pressed.SHIFT) ? FlxG.mouse.y : (gridY * gridMult);
 
-			if (FlxG.mouse.pressed){
+			if (FlxG.mouse.pressed) {
 				movedDummyY = (curDummyY != (curDummyY = (FlxG.keys.pressed.SHIFT) ? rawGridY : gridY * quantizationMult)); // wtf
 				startDummyY ??= curDummyY;
 			}
-
-		}else{
+		} else {
 			dummyArrow.visible = false;
 			curDummyY = null;
 		}
 
-		if(FlxG.mouse.pressed) {
+		if (FlxG.mouse.pressed) {
 			if (movedDummyY && heldNotesClick.length > 0) {
 				var doUpdate:Bool = false;
 
@@ -2938,9 +2861,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				// time at which the mouse is standing on the grid
 				var clickTime:Float = sectionStartTime() + curDummyY * gridTime;
 
-				for (note in heldNotesClick){
-					if (note == null) continue;
-									
+				for (note in heldNotesClick) {
+					if (note == null)
+						continue;
+
 					var len:Float = Math.max(0, clickTime - note.strumTime);
 					note.sustainLength = FlxG.keys.pressed.SHIFT ? len : CoolMath.snap(len, gridTime);
 					doUpdate = true;
@@ -2951,8 +2875,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					doUpdateGridObjects = true;
 				}
 			}
-
-		}else {
+		} else {
 			heldNotesClick.resize(0);
 			startDummyY = null;
 			curDummyY = null;
@@ -3000,7 +2923,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		inline function placeGridObject() {
 			var noteTime:Float = gridPosToTime(dummyArrow.y);
 			var column:Int = Math.floor(FlxG.mouse.x / GRID_SIZE) - 1;
-			(column < 0) ? addEvent(noteTime) : addNote(noteTime, column, null, true);
+				(column < 0) ? addEvent(noteTime) : addNote(noteTime, column, null, true);
 		}
 
 		function vsliceModeInput() {
@@ -3011,9 +2934,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 					selectObject(overlappedObj);
 				else if (onGrid)
 					placeGridObject();
-				else if (!FlxG.mouse.overlaps(UI_box)) 
+				else if (!FlxG.mouse.overlaps(UI_box))
 					startSelectionBox = true;
-			}else if (FlxG.mouse.pressedRight) {
+			} else if (FlxG.mouse.pressedRight) {
 				if ((overlappedObj = getOverlappedNote()) != null)
 					deleteNote(overlappedObj);
 				else if (FlxG.mouse.justPressedRight)
@@ -3024,23 +2947,22 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		function classicModeInput() {
 			if (FlxG.mouse.justPressed) {
 				if ((overlappedObj = getOverlappedNote()) != null) {
-					if (FlxG.keys.pressed.CONTROL) 
+					if (FlxG.keys.pressed.CONTROL)
 						selectObject(overlappedObj, true);
 					else if (FlxG.keys.pressed.ALT)
 						setNoteNoteType(overlappedObj, currentNoteType);
 					else
 						deleteNote(overlappedObj);
-				}
-				else if (onGrid)
+				} else if (onGrid)
 					placeGridObject();
 				else if (!onTimeBar && !FlxG.mouse.overlaps(UI_box)) {
-					//deselectEverything();
+					// deselectEverything();
 					startSelectionBox = true;
 				}
 			}
 		}
 
-		if (options.vsliceMouseMode) 
+		if (options.vsliceMouseMode)
 			vsliceModeInput();
 		else
 			classicModeInput();
@@ -3053,15 +2975,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		if (selectionOrigin == null) {
 			// No selection has been initiated
-		}
-		else if (FlxG.mouse.pressed) {
+		} else if (FlxG.mouse.pressed) {
 			// Update selection boxxx
-			var mousePos = FlxG.mouse.getWorldPosition(FlxG.camera);			
-			
+			var mousePos = FlxG.mouse.getWorldPosition(FlxG.camera);
+
 			if (mousePos.x > selectionOrigin.x) {
 				selectionBoxSpr.x = selectionOrigin.x;
 				selectionBoxSpr.scale.x = mousePos.x - selectionOrigin.x;
-			}else {
+			} else {
 				selectionBoxSpr.x = mousePos.x;
 				selectionBoxSpr.scale.x = selectionOrigin.x - mousePos.x;
 			}
@@ -3069,7 +2990,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			if (mousePos.y > selectionOrigin.y) {
 				selectionBoxSpr.y = selectionOrigin.y;
 				selectionBoxSpr.scale.y = mousePos.y - selectionOrigin.y;
-			}else {
+			} else {
 				selectionBoxSpr.y = mousePos.y;
 				selectionBoxSpr.scale.y = selectionOrigin.y - mousePos.y;
 			}
@@ -3077,15 +2998,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			selectionBoxSpr.exists = true;
 			selectionBoxSpr.updateHitbox();
 			mousePos.put();
-
-		}else {
+		} else {
 			// Finish selection
 			var overlapped:Array<NoteData> = [];
 			for (obj in curRenderedNotes) {
 				if (FlxG.overlap(selectionBoxSpr, obj))
 					overlapped.push(obj.chartData);
 			}
-			
+
 			if (overlapped.length > 0) {
 				var list:NoteSelection;
 
@@ -3096,13 +3016,12 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 						if (!list.contains(data))
 							list.add(data);
 					}
-				}
-				else if (FlxG.keys.pressed.ALT) {
+				} else if (FlxG.keys.pressed.ALT) {
 					// Subtract
 					list = selectedNotes.copy();
-					for (data in overlapped) list.remove(data);
-				}
-				else {
+					for (data in overlapped)
+						list.remove(data);
+				} else {
 					// Replace
 					list = new NoteSelection(overlapped);
 				}
@@ -3118,18 +3037,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		////
 		if (!checkCanMouseScroll() || FlxG.mouse.wheel == 0) {
 			// do jack
-		}
-		else if (FlxG.keys.pressed.CONTROL) {
+		} else if (FlxG.keys.pressed.CONTROL) {
 			curZoom += FlxG.mouse.wheel;
 			if (curZoom >= zoomList.length)
 				curZoom = zoomList.length - 1;
 			if (curZoom < 0)
 				curZoom = 0;
 			updateZoom();
-		} 
-		else {
+		} else {
 			var snap = Conductor.stepCrochet;
-			if (options.mouseScrollingQuant) snap *= quantizationMult;
+			if (options.mouseScrollingQuant)
+				snap *= quantizationMult;
 			Conductor.songPosition = snapTime(Conductor.songPosition, snap) - (snap * FlxG.mouse.wheel);
 
 			pauseTracks();
@@ -3138,10 +3056,11 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function openSongSelect() {
 		var ss = new SongSelectState();
-		ss.bgColor = FlxColor.fromRGB(0,0,0,240);
+		ss.bgColor = FlxColor.fromRGB(0, 0, 0, 240);
 		ss.songs = SongSelectState.getEverySong();
 		ss.curSelected = CoolUtil.indexOfSong(ss.songs, PlayState.song);
-		if (ss.curSelected == -1) ss.curSelected = 0;
+		if (ss.curSelected == -1)
+			ss.curSelected = 0;
 		ss.onSelectChart = function(song:Song, chartId:String) {
 			Song.loadSong(song, chartId);
 			_song = PlayState.SONG;
@@ -3160,23 +3079,24 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		doUpdateGridLayer = true;
 		doUpdateGridObjects = true;
 		doUpdateWaveform = true;
-	} 
+	}
 
 	/** The length of the current section, in beats **/
 	var currentSectionBeats:Float = 0;
+
 	/** The step at which the current section starts**/
 	var currentSectionStartStep:Float = 0;
 
 	/** The time at which the current section starts **/
 	var currentSectionStart:Float = 0;
+
 	/** The time at which the current section ends **/
 	var currentSectionEnd:Float = 0;
 
 	/** Creates the currently visible sections grid background and their objects (notes, events, waveform) **/
-	function reloadGridLayer(updateWaveform:Bool = false) 
-	{
+	function reloadGridLayer(updateWaveform:Bool = false) {
 		wipeGroup(gridLayer);
-		
+
 		////
 		var gridWidth:Int = 1 + _song.keyCount * 2;
 		var totalHeight:Float = 0.0;
@@ -3184,15 +3104,15 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		var gridColor1 = options.gridColor1;
 		var gridColor2 = options.gridColor2;
-		
+
 		currentSectionStart = sectionStartTime(0);
-		currentSectionEnd = sectionStartTime(1); 
+		currentSectionEnd = sectionStartTime(1);
 
 		// previous section grid
 		var previousSectionBeats = curSection > 0 ? getSectionBeats(curSection - 1) : 0;
 		if (previousSectionBeats > 0) {
-			var gridHeight:Int = Math.floor(previousSectionBeats * 4 * zoomList[curZoom]); 
-			
+			var gridHeight:Int = Math.floor(previousSectionBeats * 4 * zoomList[curZoom]);
+
 			prevGridBG = FlxGridOverlay.create(1, 1, gridWidth, gridHeight, gridColor1, gridColor2);
 			prevGridBG.color = 0xFF999999; // prev section darkness
 			prevGridBG.antialiasing = false;
@@ -3209,23 +3129,24 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		currentSectionBeats = getSectionBeats(curSection);
 		currentSectionStartStep = getSectionStartStep(curSection);
 		{
-			var gridHeight:Int = Math.floor(currentSectionBeats * 4 * zoomList[curZoom]); 
-			
+			var gridHeight:Int = Math.floor(currentSectionBeats * 4 * zoomList[curZoom]);
+
 			gridBG = FlxGridOverlay.create(1, 1, gridWidth, gridHeight, gridColor1, gridColor2);
 			gridBG.antialiasing = false;
 			gridBG.scale.set(GRID_SIZE, GRID_SIZE);
 			gridBG.updateHitbox();
 			gridLayer.add(gridBG);
 
-			if (gridY > 0) gridY = 0;
+			if (gridY > 0)
+				gridY = 0;
 
 			totalHeight += gridBG.height;
 		}
-		
+
 		// next section grid
 		var nextSectionBeats = (currentSectionEnd > inst.length) ? 0 : (getSectionBeats(curSection + 1) ?? 0);
 		if (nextSectionBeats > 0 && currentSectionEnd <= inst.length) {
-			var gridHeight:Int = Math.floor(nextSectionBeats * 4 * zoomList[curZoom]); 
+			var gridHeight:Int = Math.floor(nextSectionBeats * 4 * zoomList[curZoom]);
 			nextGridBG = FlxGridOverlay.create(1, 1, gridWidth, gridHeight, gridColor1, gridColor2);
 			nextGridBG.color = 0xFF999999; // next section darkness
 			nextGridBG.antialiasing = false;
@@ -3243,7 +3164,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var beatColor = {
 			var hsb = ClientPrefs.quantHSV[0];
 			var hue = hsb[0] % 360;
-			if (hue < 0) hue += 360;
+			if (hue < 0)
+				hue += 360;
 			var sat = (1.0 + hsb[1] / 100);
 			var brt = (1.0 + hsb[2] / 100);
 			FlxColor.fromHSB(hue, sat, brt);
@@ -3256,21 +3178,21 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				beatsep1 = CoolUtil.blankSprite(gridBG.width, 4, beatColor);
 				beatsep1.alpha = 0.25;
 				beatSeparators.add(beatsep1);
-			}else {
+			} else {
 				beatsep1.scale.x = gridBG.width;
 				beatsep1.updateHitbox();
 			}
 			beatsep1.setPosition(gridBG.x, gridY + (i * GRID_SIZE * 4) * zoomList[curZoom]);
 		}
-		
+
 		// field separators
 		fieldSeparators.killMembers();
 		var fields:Int = 2;
 		for (i in 0...fields) {
-			var gridBlackLine = fieldSeparators.recycle(); 
+			var gridBlackLine = fieldSeparators.recycle();
 			if (gridBlackLine == null) {
 				gridBlackLine = CoolUtil.blankSprite(2, totalHeight, FlxColor.BLACK);
-			}else {
+			} else {
 				gridBlackLine.scale.y = totalHeight;
 				gridBlackLine.updateHitbox();
 			}
@@ -3283,29 +3205,26 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			doUpdateWaveform = true;
 	}
 
-	public function timeToGridPos(time:Float):Float
-	{
+	public function timeToGridPos(time:Float):Float {
 		return gridBG.y + GRID_SIZE * zoomList[curZoom] * (Conductor.getStep(time) - currentSectionStartStep);
 	}
 
-	public function gridPosToTime(yPos:Float):Float
-	{
+	public function gridPosToTime(yPos:Float):Float {
 		// steps since section start
 		var posSteps = currentSectionStartStep + (yPos - gridBG.y) / (GRID_SIZE * zoomList[curZoom]);
 		var data = Conductor.getBPMFromStep(posSteps);
 		return data.songTime + data.stepCrochet * (posSteps - data.stepTime);
 	}
 
-	function strumLineUpdateY()
-	{
+	function strumLineUpdateY() {
 		strumLine.y = timeToGridPos(Conductor.songPosition);
 		camPos.y = strumLine.y;
 	}
 
 	var wavData:Array<Array<Array<Float>>> = [[[0], [0]], [[0], [0]]];
 	var bitchRect:Rectangle = new Rectangle();
-	function updateWaveform() 
-	{
+
+	function updateWaveform() {
 		#if desktop
 		if (waveformTrack == null) {
 			waveformSprite.visible = false;
@@ -3330,14 +3249,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		wavData[0][1].resize(0);
 		wavData[1][0].resize(0);
 		wavData[1][1].resize(0);
-		wavData = waveformData(
-			waveformTrack._sound.__buffer,
-			st,
-			et,
-			1,
-			wavData,
-			waveformSprite.pixels.height
-		);
+		wavData = waveformData(waveformTrack._sound.__buffer, st, et, 1, wavData, waveformSprite.pixels.height);
 
 		// Draws
 		var leftLength:Int = FlxMath.maxInt(wavData[0][0].length, wavData[0][1].length);
@@ -3352,23 +3264,17 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			var rmax = FlxMath.bound((i < wavData[1][1].length ? wavData[1][1][i] : 0) * (bmpWidth / 1.12), -bmpHalfWidth, bmpHalfWidth) * 0.5;
 
 			final scale:Float = 1;
-			bitchRect.setTo(
-				bmpHalfWidth - (lmin + rmin), 
-				i * scale, 
-				(lmin + rmin) + (lmax + rmax), 
-				scale
-			);
+			bitchRect.setTo(bmpHalfWidth - (lmin + rmin), i * scale, (lmin + rmin) + (lmax + rmax), scale);
 			waveformSprite.pixels.fillRect(bitchRect, FlxColor.BLUE);
 		}
 		#end
 	}
 
-	function waveformData(buffer:AudioBuffer, startTime:Float, endTime:Float, multiply:Float = 1, ?array:Array<Array<Array<Float>>>, steps:Float = 1280):Array<Array<Array<Float>>>
-	{
+	function waveformData(buffer:AudioBuffer, startTime:Float, endTime:Float, multiply:Float = 1, ?array:Array<Array<Array<Float>>>,
+			steps:Float = 1280):Array<Array<Array<Float>>> {
 		if (array == null) {
 			array = [[[0], [0]], [[0], [0]]];
-		}
-		else {
+		} else {
 			array[0][0].resize(1);
 			array[0][1].resize(1);
 		}
@@ -3398,34 +3304,40 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		var rows:Float = 0;
 
-		var simpleSample:Bool = true;//samples > 17200;
+		var simpleSample:Bool = true; // samples > 17200;
 		var v1:Bool = false;
 
 		while (index < (bytes.length - 1)) {
 			if (index >= 0) {
 				var byte:Int = bytes.getUInt16(index * channels * 2);
 
-				if (byte > 65535* 0.5) byte -= 65535;
+				if (byte > 65535 * 0.5)
+					byte -= 65535;
 
 				var sample:Float = (byte / 65535);
 
 				if (sample > 0) {
-					if (sample > lmax) lmax = sample;
+					if (sample > lmax)
+						lmax = sample;
 				} else if (sample < 0) {
-					if (sample < lmin) lmin = sample;
+					if (sample < lmin)
+						lmin = sample;
 				}
 
 				if (channels >= 2) {
 					byte = bytes.getUInt16((index * channels * 2) + 2);
 
-					if (byte > 65535* 0.5) byte -= 65535;
+					if (byte > 65535 * 0.5)
+						byte -= 65535;
 
 					sample = (byte / 65535);
 
 					if (sample > 0) {
-						if (sample > rmax) rmax = sample;
+						if (sample > rmax)
+							rmax = sample;
 					} else if (sample < 0) {
-						if (sample < rmin) rmin = sample;
+						if (sample < rmin)
+							rmin = sample;
 					}
 				}
 			}
@@ -3456,8 +3368,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				if (channels >= 2) {
 					push(array[1][0], rRMin);
 					push(array[1][1], rRMax);
-				}
-				else {
+				} else {
 					push(array[1][0], lRMin);
 					push(array[1][1], lRMax);
 				}
@@ -3471,15 +3382,15 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			index++;
 			rows++;
-			if(gotIndex > steps) break;
+			if (gotIndex > steps)
+				break;
 		}
 		#end
 
 		return array;
 	}
 
-	function changeSection(sec:Int = 0, ?updateMusic:Bool = true):Void
-	{
+	function changeSection(sec:Int = 0, ?updateMusic:Bool = true):Void {
 		if (_song.notes[sec] != null) {
 			curSection = sec;
 			currentSectionStart = sectionStartTime();
@@ -3504,8 +3415,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		stepperSusLength.stepSize = Conductor.stepCrochet;
 	}
 
-	function updateSectionUI():Void
-	{
+	function updateSectionUI():Void {
 		var sec = _song.notes[curSection];
 
 		stepperBeats.value = getSectionBeats(curSection);
@@ -3520,16 +3430,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		updateHeads();
 	}
 
-	function updateHeads():Void
-	{
-		var healthIconP1:String ="bf";
+	function updateHeads():Void {
+		var healthIconP1:String = "bf";
 		var healthIconP2:String = "dad";
 
 		var focusIcon = (_song.notes[curSection].mustHitSection ? leftIcon : rightIcon);
 
 		leftIcon.changeIcon(healthIconP1);
 		rightIcon.changeIcon(healthIconP2);
-		if (_song.notes[curSection].gfSection) focusIcon.changeIcon('gf');
+		if (_song.notes[curSection].gfSection)
+			focusIcon.changeIcon('gf');
 
 		leftIcon.setGraphicSize(0, 45);
 		leftIcon.updateHitbox();
@@ -3543,8 +3453,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		focusArrow.y = focusIcon.y + focusIcon.height;
 	}
 
-	function updateNoteSteps():Void
-	{
+	function updateNoteSteps():Void {
 		if (selectedNotes.length == 0) {
 			labelSusLength.text = '';
 			labelStrumTime.text = '';
@@ -3561,7 +3470,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			for (note in selectedNotes) {
 				var noteEnd = note.strumTime;
 				if (NoteData.isNoteData(note))
-					noteEnd += (cast note:NoteData).sustainLength;
+					noteEnd += (cast note : NoteData).sustainLength;
 				if (noteEnd > endTime)
 					endTime = noteEnd;
 			}
@@ -3573,18 +3482,15 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		////
 		if (commonSustainLength == 0) {
 			labelSusLength.text = 'Sustain Length: (0 Steps)';
-		}
-		else if (commonSustainLength == null || strumStep != endStep) {
+		} else if (commonSustainLength == null || strumStep != endStep) {
 			labelSusLength.text = 'Sustain Length: (---)';
-		}
-		else {
+		} else {
 			var endStep:Float = Conductor.getStep(strumTime + commonSustainLength);
 			labelSusLength.text = 'Sustain Length: (${Math.round(endStep - strumStep)} Steps)';
 		}
 	}
 
-	function updateNoteUI():Void
-	{
+	function updateNoteUI():Void {
 		labelSelectedNotes.text = '${selectedNotes.length == 0 ? 'No' : Std.string(selectedNotes.length)} notes selected';
 		updateNoteSteps();
 
@@ -3595,18 +3501,18 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 			var noteType = selectedNotes.noteType;
 			var typeIdx = noteType == null ? -1 : noteTypeList.indexOf(noteType);
-			if (typeIdx < 0) @:privateAccess {
+			if (typeIdx < 0)
+				@:privateAccess {
 				noteTypeDropDown._selectedId = "";
 				noteTypeDropDown._selectedLabel = "";
 				noteTypeDropDown.header.text.text = noteType ?? "---";
-			}else {
+			} else {
 				noteTypeDropDown.selectedId = Std.string(typeIdx);
 			}
 		}
 	}
 
-	function updateEventsUI():Void
-	{
+	function updateEventsUI():Void {
 		updateEventSteps();
 
 		if (curSelectedEvent != null) {
@@ -3621,8 +3527,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			value2InputText.text = eventData.value2;
 
 			var selectedIdx:Int = -1;
-			for (i in 0...eventStuff.length){
-				if (eventStuff[i][0] == eventData.eventName){
+			for (i in 0...eventStuff.length) {
+				if (eventStuff[i][0] == eventData.eventName) {
 					selectedIdx = i;
 					break;
 				}
@@ -3633,7 +3539,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 				eventDropDown.header.text.text = eventData.eventName;
 				eventDescText.text = eventStuff[selectedIdx][1];
 			}
-		}else {
+		} else {
 			selectedEventText.text = 'No event stack selected';
 		}
 	}
@@ -3648,7 +3554,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var strumStep = Std.string(strumStep).substring(0, 16);
 		eventLabelStrumTime.text = 'Strum Time: (Step $strumStep)';
 	}
-	
+
 	inline function fuckFloatingPoints(n:Float):Float // haha decimals
 		return CoolMath.snap(n, Conductor.jackLimit);
 
@@ -3658,17 +3564,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		return '$mins:${secs.length < 2 ? '0' + secs : secs}';
 	}
 
-	inline function wipeGroup(group:FlxTypedGroup<Dynamic>)
-	{
-		for (obj in group) obj.destroy();
+	inline function wipeGroup(group:FlxTypedGroup<Dynamic>) {
+		for (obj in group)
+			obj.destroy();
 		group.clear();
 	}
 
 	var curBPMChangeIndex:Int = 0;
 
 	/** Creates the notes and event sprites from the currently visible sections **/
-	function updateGridObjects():Void
-	{
+	function updateGridObjects():Void {
 		wipeGroup(curRenderedNotes);
 		wipeGroup(curRenderedSustains);
 		wipeGroup(curRenderedNoteType);
@@ -3694,27 +3599,23 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		}
 
 		// PREV SECTION
-		if(curSection > 0) {
-			var prevSection = curSection-1;
-			for (i in _song.notes[prevSection].sectionNotes)
-			{
+		if (curSection > 0) {
+			var prevSection = curSection - 1;
+			for (i in _song.notes[prevSection].sectionNotes) {
 				var note:Note = setupNoteData(i, prevSection);
 				note.alpha = 0.6;
 				nextRenderedNotes.add(note);
-				if (note.sustainLength > 0)
-				{
+				if (note.sustainLength > 0) {
 					nextRenderedSustains.add(setupSusNote(note));
 				}
 			}
 		}
 
 		// CURRENT SECTION
-		for (i in _song.notes[curSection].sectionNotes)
-		{
+		for (i in _song.notes[curSection].sectionNotes) {
 			var note:Note = setupNoteData(i, curSection);
 			curRenderedNotes.add(note);
-			if (note.sustainLength > 0)
-			{
+			if (note.sustainLength > 0) {
 				curRenderedSustains.add(setupSusNote(note));
 			}
 
@@ -3739,22 +3640,23 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		// CURRENT EVENTS
 		var startThing:Float = fuckFloatingPoints(sectionStartTime());
 		var endThing:Float = fuckFloatingPoints(sectionStartTime(1));
-		for (i in _song.events)
-		{
+		for (i in _song.events) {
 			var t = fuckFloatingPoints(i.strumTime);
-			if (startThing <= t && t < endThing)
-			{
+			if (startThing <= t && t < endThing) {
 				var note:Note = setupEventData(i, curSection);
 				curRenderedNotes.add(note);
 
-				var text:String = 'Event: ' + note.eventName + ' (' + Math.floor(note.strumTime) + ' ms)' + '\nValue 1: ' + note.eventVal1 + '\nValue 2: ' + note.eventVal2;
-				if(note.eventLength > 1) text = note.eventLength + ' Events:\n' + note.eventName;
+				var text:String = 'Event: ' + note.eventName + ' (' + Math.floor(note.strumTime) + ' ms)' + '\nValue 1: ' + note.eventVal1 + '\nValue 2: '
+					+ note.eventVal2;
+				if (note.eventLength > 1)
+					text = note.eventLength + ' Events:\n' + note.eventName;
 
 				var daText:AttachedFlxText = new AttachedFlxText(0, 0, 400, text, 12);
 				daText.setFormat(Paths.font("vcr.ttf"), 12, FlxColor.WHITE, RIGHT);
 				daText.setBorderStyle(FlxTextBorderStyle.OUTLINE_FAST, FlxColor.BLACK, 1);
 				daText.xAdd = -410;
-				if (note.eventLength > 1) daText.yAdd = 8;
+				if (note.eventLength > 1)
+					daText.yAdd = 8;
 				curRenderedNoteType.add(daText);
 				daText.sprTracker = note;
 
@@ -3763,15 +3665,13 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		}
 
 		// NEXT SECTION
-		var nextSection = curSection+1;
-		if (curSection < _song.notes.length-1) {
-			for (i in _song.notes[nextSection].sectionNotes)
-			{
+		var nextSection = curSection + 1;
+		if (curSection < _song.notes.length - 1) {
+			for (i in _song.notes[nextSection].sectionNotes) {
 				var note:Note = setupNoteData(i, nextSection);
 				note.alpha = 0.6;
 				nextRenderedNotes.add(note);
-				if (note.sustainLength > 0)
-				{
+				if (note.sustainLength > 0) {
 					nextRenderedSustains.add(setupSusNote(note));
 				}
 			}
@@ -3780,11 +3680,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		// NEXT EVENTS
 		var startThing:Float = endThing;
 		var endThing:Float = fuckFloatingPoints(sectionStartTime(2));
-		for (i in _song.events)
-		{
+		for (i in _song.events) {
 			var t:Float = fuckFloatingPoints(i.strumTime);
-			if(t >= startThing && t < endThing)
-			{
+			if (t >= startThing && t < endThing) {
 				var note:Note = setupEventData(i, nextSection);
 				note.alpha = 0.6;
 				nextRenderedNotes.add(note);
@@ -3813,7 +3711,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		initNoteType(i.noteType);
 		note.noteType = i.noteType;
 
-		//note.wasGoodHit = note.beat <= Conductor.curDecBeat;
+		// note.wasGoodHit = note.beat <= Conductor.curDecBeat;
 
 		note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 		note.updateHitbox();
@@ -3833,36 +3731,34 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function setupEventData(i:PsychEventNote, sectionNumber:Int) {
 		var note:Note = new Note(i.strumTime, -1, null, -1, 0, true, hudSkin);
-		note.realColumn -1;
+		note.realColumn - 1;
 		note.chartData = i;
 		note.usesDefaultColours = false;
 
 		note.loadGraphic(Paths.image('charteditor/eventArrow'));
 		note.eventName = getEventName(i.subEventsData);
 		note.eventLength = i.subEventsData.length;
-		if (i.subEventsData.length < 2)
-		{
+		if (i.subEventsData.length < 2) {
 			note.eventVal1 = i.subEventsData[0].value1;
 			note.eventVal2 = i.subEventsData[0].value2;
 		}
 
-		//note.wasGoodHit = note.beat <= Conductor.curBeat;
+		// note.wasGoodHit = note.beat <= Conductor.curBeat;
 
 		note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 		note.updateHitbox();
-				
+
 		note.x = 0; // getNoteX(note.realColumn, sectionNumber);
 		note.y = getNoteY(note.strumTime, sectionNumber);
 		return note;
 	}
 
-	function getEventName(names:Array<Array<String>>):String
-	{
+	function getEventName(names:Array<Array<String>>):String {
 		var retStr:String = '';
 		var addedOne:Bool = false;
-		for (i in 0...names.length)
-		{
-			if(addedOne) retStr += ', ';
+		for (i in 0...names.length) {
+			if (addedOne)
+				retStr += ', ';
 			retStr += names[i][0];
 			addedOne = true;
 		}
@@ -3873,10 +3769,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	var noteColours:Array<FlxColor> = [];
 	var susWidth:Float = 8;
 	var showSusTail:Bool = true; // to visualise the head/cap/end of the tail
+
 	// because they looked WAY too short
-	
-	function setupSusNote(note:Note):Null<FlxSprite> 
-	{
+
+	function setupSusNote(note:Note):Null<FlxSprite> {
 		final stepLength = (Conductor.getBPMFromSeconds(note.strumTime).stepCrochet);
 		final tailSteps:Float = note.sustainLength / stepLength;
 		var height:Float = tailSteps * GRID_SIZE * zoomList[curZoom];
@@ -3889,21 +3785,16 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var spr:FlxSprite = new FlxSprite(note.x + (GRID_SIZE - susWidth) * 0.5, note.y + GRID_HALF);
 
 		var color:FlxColor = note.isQuant ? 0xFFFF0000 : noteColours[note.column % noteColours.length];
-		color.setHSB((
-			(color.hue + note.colorSwap.hue * 360) % 360 + 360) % 360,
-			color.saturation * (1.0 + note.colorSwap.saturation),
-			color.brightness * (1.0 + note.colorSwap.brightness),
-			color.alphaFloat
-		);
+		color.setHSB(((color.hue + note.colorSwap.hue * 360) % 360 + 360) % 360, color.saturation * (1.0 + note.colorSwap.saturation),
+			color.brightness * (1.0 + note.colorSwap.brightness), color.alphaFloat);
 		spr.makeGraphic(1, 1, color);
 		spr.scale.set(susWidth, height);
 		spr.updateHitbox();
-		
+
 		return spr;
 	}
 
-	private function pushSection(sectionBeats:Float = 4):Void
-	{
+	private function pushSection(sectionBeats:Float = 4):Void {
 		var sec:SwagSection = {
 			sectionBeats: sectionBeats,
 			bpm: _song.bpm,
@@ -3917,9 +3808,8 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 		_song.notes.push(sec);
 	}
-	
-	private function insertSection(idx:Int, sectionBeats:Float = 4):Void
-	{
+
+	private function insertSection(idx:Int, sectionBeats:Float = 4):Void {
 		var sec:SwagSection = {
 			sectionBeats: sectionBeats,
 			bpm: _song.bpm,
@@ -3934,20 +3824,21 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		_song.notes.insert(idx, sec);
 	}
 
-	function deleteNote(note:Note):Void
-	{
+	function deleteNote(note:Note):Void {
 		if (note.column > -1) {
-			//Normal Notes
+			// Normal Notes
 			var currentSection = _song.notes[curSection];
 			for (i in currentSection.sectionNotes) {
-				if (i != note.chartData) continue;
+				if (i != note.chartData)
+					continue;
 				new RemoveNoteAction(curSection, cast i);
 				break;
 			}
-		}else {
-			//Events
+		} else {
+			// Events
 			for (i in _song.events) {
-				if (i != note.chartData) continue;
+				if (i != note.chartData)
+					continue;
 				new RemoveEventNoteAction(i);
 				break;
 			}
@@ -3956,25 +3847,26 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		doUpdateGridObjects = true;
 	}
 
-	private function addNote(strumTime:Float, column:Int, ?noteType:String, ?click:Bool):Void
-	{
+	private function addNote(strumTime:Float, column:Int, ?noteType:String, ?click:Bool):Void {
 		noteType ??= currentNoteType;
-		var heldNotes:Array<NoteData> = switch(click) {
+		var heldNotes:Array<NoteData> = switch (click) {
 			case true: heldNotesClick;
 			case false: heldNotesVortex;
 			default: null;
 		}
 
 		var noteData = _addNote(curSection, strumTime, column, noteType);
-		if (heldNotes != null) heldNotes[column] = noteData;
+		if (heldNotes != null)
+			heldNotes[column] = noteData;
 
 		if (FlxG.keys.pressed.CONTROL) {
 			var mirrorColumn:Int = (column + _song.keyCount) % (_song.keyCount * 2);
 			var noteData = _addNote(curSection, strumTime, mirrorColumn, noteType);
-			if (heldNotes != null) heldNotes[mirrorColumn] = noteData;
+			if (heldNotes != null)
+				heldNotes[mirrorColumn] = noteData;
 		}
 
-		//trace(noteData + ', ' + strumTime + ', ' + curSection);
+		// trace(noteData + ', ' + strumTime + ', ' + curSection);
 	}
 
 	private function _addNote(sectionNumber:Int, strumTime:Float, column:Int, noteType:String) {
@@ -3984,7 +3876,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	}
 
 	private function addEvent(noteStrum:Float) {
-		var eventType:String = eventNameInput.text; //eventStuff[Std.parseInt(eventDropDown.selectedId)][0];
+		var eventType:String = eventNameInput.text; // eventStuff[Std.parseInt(eventDropDown.selectedId)][0];
 		var text1:String = value1InputText.text;
 		var text2:String = value2InputText.text;
 
@@ -3998,40 +3890,41 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	@:noCompletion function pushAction(action:ChartingAction) {
 		action.redo(); // doing this first so that in the case it throws an exception it'll basically just not happen
-		//trace(action);
+		// trace(action);
 
 		utIdx += 1;
 		utRay.resize(utIdx);
 		utRay.push(action);
 	}
 
-	function redo()
-	{
+	function redo() {
 		var nidx = utIdx + 1;
-		var action = utRay[nidx]; 
-		if (action == null) return;
+		var action = utRay[nidx];
+		if (action == null)
+			return;
 		action.redo();
-		//trace('REDO: $action');
+		// trace('REDO: $action');
 		utIdx = nidx;
 
 		if (action.silent)
 			redo();
 	}
 
-	function undo()
-	{
-		if (utIdx <= 0) return;
+	function undo() {
+		if (utIdx <= 0)
+			return;
 		var action = utRay[utIdx];
-		if (action == null) return;
+		if (action == null)
+			return;
 		action.undo();
-		//trace('UNDO: $action');
+		// trace('UNDO: $action');
 		utIdx -= 1;
 
 		if (utRay[utIdx]?.silent)
 			undo();
 	}
 
-	////	
+	////
 	function clearNotes() {
 		for (sec in 0..._song.notes.length)
 			_song.notes[sec].sectionNotes.resize(0);
@@ -4043,8 +3936,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		doUpdateGridObjects = true;
 	}
 
-	function autosaveSong():Void
-	{		
+	function autosaveSong():Void {
 		options.autosave = Json.stringify(_song);
 		saveOptions();
 	}
@@ -4054,8 +3946,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		FlxG.save.flush();
 	}
 
-	function loadJson(songId:String):Void
-	{
+	function loadJson(songId:String):Void {
 		var song = new FNFSong(songId, Paths.currentPackId);
 		var charts:Array<String> = song.getCharts();
 
@@ -4068,9 +3959,9 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		var daJson:SwagSong = song.getSwagSong(chartId);
 		trace(song, chartId);
 
-		if (daJson == null){
+		if (daJson == null) {
 			showPopup('An error ocurred while loading the JSON file');
-		}else{
+		} else {
 			PlayState.song = song;
 			PlayState.SONG = daJson;
 			PlayState.difficultyName = chartId;
@@ -4081,10 +3972,10 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 	function onOpenEventsFile(resource:Bytes) {
 		var data:Dynamic = Json.parse(resource.toString());
 
-		var song:SwagSong = Reflect.field(data, "song"); 
+		var song:SwagSong = Reflect.field(data, "song");
 		if (song == null)
 			return;
-	
+
 		var events = ChartData.onLoadEvents(data.song).events;
 		if (events == null)
 			return;
@@ -4093,26 +3984,26 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		doUpdateGridObjects = true;
 	}
 
-	function reloadSongJSON()
-	{
+	function reloadSongJSON() {
 		showWarning('This action will clear current progress.\n\nProceed?', loadJson.bind(_song.song));
 	}
 
-	function loadAutosave()
-	{
+	function loadAutosave() {
 		var autosaved:Dynamic = options.autosave;
 		if (autosaved == null) {
 			showPopup("There is no autosaved data");
-		}else if (!Std.isOfType(autosaved, String)) {
+		} else if (!Std.isOfType(autosaved, String)) {
 			showPopup("Invalid autosaved data");
-		}else{
+		} else {
 			var _song:Dynamic = Json.parse(autosaved);
 			showPopup('Load autosave?\n\nThis will clear the current progress.', function() {
 				// Ugh
 				var _session:ChartingStateSession = Reflect.field(_song, "_chartEditor");
-				if (_session.trackVolumes != null && !Std.isOfType(_session.trackVolumes, haxe.ds.StringMap) && Reflect.isObject(_session.trackVolumes))
+				if (_session.trackVolumes != null
+					&& !Std.isOfType(_session.trackVolumes, haxe.ds.StringMap)
+					&& Reflect.isObject(_session.trackVolumes))
 					_session.trackVolumes = cast CoolUtil.structureToMap(_session.trackVolumes);
-	
+
 				MusicBeatState.switchState(new ChartingState(_song));
 			});
 		}
@@ -4125,15 +4016,14 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	function sortNotesByTime(Obj1:NoteData, Obj2:NoteData):Int
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.strumTime, Obj2.strumTime);
-	
+
 	function sortEventsByTime(Obj1:PsychEventNote, Obj2:PsychEventNote):Int
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.strumTime, Obj2.strumTime);
 
-
 	private function encodeChartJson():String {
-		if (_song.events != null && _song.events.length > 1) 
+		if (_song.events != null && _song.events.length > 1)
 			_song.events.sort(sortEventsByTime);
-		
+
 		var _song:SwagSong = Reflect.copy(_song);
 		Reflect.deleteField(_song, "_chartEditor");
 		Reflect.deleteField(_song, "metadata");
@@ -4149,8 +4039,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			return _song.song + ".json";
 	}
 
-	function saveChartFile()
-	{		
+	function saveChartFile() {
 		var fileName:String = getChartFileName();
 		var data:String = encodeChartJson();
 		if (data != null && data.length > 0) {
@@ -4176,22 +4065,21 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 			name += "." + Paths.SOUND_EXT;
 			var p = getSongPath(name);
 			var b = Paths.getBytes(p);
-			if (b != null) zip.addBytes(b, name);
+			if (b != null)
+				zip.addBytes(b, name);
 		}
 
 		FileUtil.showSaveDialog(zip.finalize(), "Save File", getSongPath(_song.song + ".zip"), ["ZIP File", "*.zip"]);
 	}
 
-	function onSaveComplete(_):Void
-	{
+	function onSaveComplete(_):Void {
 		FlxG.log.notice("Successfully saved LEVEL DATA.");
 	}
 
 	/**
 	 * Called when the save file dialog is cancelled.
 	 */
-	function onSaveCancel():Void
-	{
+	function onSaveCancel():Void {
 		FlxG.log.notice("Save file dialog cancelled.");
 	}
 
@@ -4200,21 +4088,23 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 	override function destroy() {
 		for (script in notetypeScripts) {
-			if (script == null) continue;
+			if (script == null)
+				continue;
 			script.call("onDestroy");
 			script.stop();
 		}
 		notetypeScripts.clear();
-		
+
 		for (script in hudSkinMap) {
-			if (script == null) continue;
+			if (script == null)
+				continue;
 			script.call("onDestroy");
 			script.stop();
 		}
 		hudSkinMap.clear();
 
 		saveOptions();
-		
+
 		if (_session != null) {
 			_session.curSection = curSection;
 			_session.songPosition = Conductor.songPosition;
@@ -4227,24 +4117,19 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 		super.destroy();
 	}
 
-	//// 
-	// TODO: get rid of all this lollll	
+	////
+	// TODO: get rid of all this lollll
 
-	static inline function newFlxUIButton(X:Float = 0, Y:Float = 0, ?Label:String, ?OnClick:Void->Void, ?LoadDefaultGraphics:Bool = true, ?LoadBlank:Bool = false, ?Color:FlxColor = FlxColor.WHITE)
-	{
+	static inline function newFlxUIButton(X:Float = 0, Y:Float = 0, ?Label:String, ?OnClick:Void->Void, ?LoadDefaultGraphics:Bool = true,
+			?LoadBlank:Bool = false, ?Color:FlxColor = FlxColor.WHITE) {
 		var btn = new FlxUIButton(X, Y, Label, OnClick, LoadDefaultGraphics, LoadBlank, Color);
 		btn.label.color = FlxColor.WHITE;
 		return btn;
 	}
 
-	static inline function newFlxUINumericStepper(
-			X:Float = 0, Y:Float = 0, 
-			StepSize:Float = 1, DefaultValue:Float = 0, Min:Float = -999, Max:Float = 999, Decimals:Int = 0,
-			Stack:Int = FlxUINumericStepper.STACK_HORIZONTAL, 
-			?TextField:FlxText, ?ButtonPlus:FlxUITypedButton<FlxSprite>, ?ButtonMinus:FlxUITypedButton<FlxSprite>,
-			IsPercent:Bool = false
-	) 
-	@:privateAccess {
+	static inline function newFlxUINumericStepper(X:Float = 0, Y:Float = 0, StepSize:Float = 1, DefaultValue:Float = 0, Min:Float = -999, Max:Float = 999,
+			Decimals:Int = 0, Stack:Int = FlxUINumericStepper.STACK_HORIZONTAL, ?TextField:FlxText, ?ButtonPlus:FlxUITypedButton<FlxSprite>,
+			?ButtonMinus:FlxUITypedButton<FlxSprite>, IsPercent:Bool = false) @:privateAccess {
 		var stepper = new CustomFlxUINumericStepper(X, Y, StepSize, DefaultValue, Min, Max, Decimals, Stack, TextField, ButtonPlus, ButtonMinus, IsPercent);
 		return stepper;
 	}
@@ -4270,7 +4155,7 @@ class ChartingState extends funkin.states.base.CustomFlxUIState
 
 private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 	public var array(get, never):Array<ChartObject>;
-	
+
 	public var length(get, never):Int;
 
 	/**
@@ -4284,15 +4169,15 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 	**/
 	public var lastStrumTime(get, set):Float;
 
-	/** 
-		Sustain length shared by all selected notes.  
+	/**
+		Sustain length shared by all selected notes.
 		If the selected notes don't have the same sustain length, this will be null.
 	**/
 	public var commonSustainLength(get, never):Null<Float>;
 
-	/** 
-		Common note type between selected notes.  
-		If the selected notes dont have a note type in common, this will be null.  
+	/**
+		Common note type between selected notes.
+		If the selected notes dont have a note type in common, this will be null.
 	**/
 	public var noteType(get, never):Null<String>;
 
@@ -4304,7 +4189,8 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 
 	public inline function add(note:ChartObject) {
 		var i:Int = 0;
-		while (i < this.length && this[i].strumTime < note.strumTime) i++;
+		while (i < this.length && this[i].strumTime < note.strumTime)
+			i++;
 		this.insert(i, note);
 	}
 
@@ -4348,7 +4234,7 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 
 	inline function set_lastStrumTime(v:Float):Float {
 		applyOffset(v - lastStrumTime);
-		return v;	
+		return v;
 	}
 
 	inline function get_commonSustainLength():Null<Float> {
@@ -4360,7 +4246,7 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 				var obj:NoteData = cast obj;
 				startIdx = i;
 				common = obj.sustainLength;
-				break;	
+				break;
 			}
 		}
 
@@ -4386,7 +4272,7 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 				var obj:NoteData = cast obj;
 				startIdx = i;
 				common = obj.noteType;
-				break;	
+				break;
 			}
 		}
 
@@ -4411,8 +4297,9 @@ private abstract NoteSelection(Array<ChartObject>) to Array<ChartObject> {
 
 private class TBOptionData {
 	public final label:String;
-	public final func:Void -> Void;
-	inline public function new(label:String, ?func:Void -> Void) {
+	public final func:Void->Void;
+
+	inline public function new(label:String, ?func:Void->Void) {
 		this.label = label;
 		this.func = func;
 	}
@@ -4428,22 +4315,29 @@ private class TopBarOptions extends FlxTypedGroup<FlxBasic> {
 		super();
 
 		var btnData:Array<{label:String, options:Array<TBOptionData>}> = [
-			{label: 'File', options: [
-				new TBOptionData('Open Song', editor.openSongSelect), 
-				//new TBOptionData('Autosaves'), 
-				new TBOptionData('Load Autosave', editor.loadAutosave), 
-				new TBOptionData('Reload JSON', editor.reloadSongJSON), 
-				new TBOptionData('Save Chart', editor.saveChartFile), 
-				new TBOptionData('Export as ZIP', editor.saveSongZIP), 
-				new TBOptionData('Open Events', editor.openEventsJSON), 
-				new TBOptionData('Save Events', editor.saveEventsFile), 
-				new TBOptionData('Exit Editor')
-			]},
-			{label: 'Edit', options: [
-				new TBOptionData('Fix Notes', editor.showWarning.bind('This action will fix notes that are outside of their corresponding section.\n\nProceed?', editor.fixOOBNotes)), 
-				new TBOptionData('Clear Notes', editor.showWarning.bind('Clear notes?\n\nThis action cannot be undone.', editor.clearNotes)), 
-				new TBOptionData('Clear Events', editor.showWarning.bind('Clear events?\n\nThis action cannot be undone.', editor.clearEvents))
-			]},
+			{
+				label: 'File',
+				options: [
+					new TBOptionData('Open Song', editor.openSongSelect),
+					// new TBOptionData('Autosaves'),
+					new TBOptionData('Load Autosave', editor.loadAutosave),
+					new TBOptionData('Reload JSON', editor.reloadSongJSON),
+					new TBOptionData('Save Chart', editor.saveChartFile),
+					new TBOptionData('Export as ZIP', editor.saveSongZIP),
+					new TBOptionData('Open Events', editor.openEventsJSON),
+					new TBOptionData('Save Events', editor.saveEventsFile),
+					new TBOptionData('Exit Editor')
+				]
+			},
+			{
+				label: 'Edit',
+				options: [
+					new TBOptionData('Fix Notes',
+						editor.showWarning.bind('This action will fix notes that are outside of their corresponding section.\n\nProceed?', editor.fixOOBNotes)),
+					new TBOptionData('Clear Notes', editor.showWarning.bind('Clear notes?\n\nThis action cannot be undone.', editor.clearNotes)),
+					new TBOptionData('Clear Events', editor.showWarning.bind('Clear events?\n\nThis action cannot be undone.', editor.clearEvents))
+				]
+			},
 		];
 
 		add(mainButtons);
@@ -4452,28 +4346,29 @@ private class TopBarOptions extends FlxTypedGroup<FlxBasic> {
 		for (i => data in btnData) {
 			var mainButton = new FlxButton(data.label);
 			mainButton.setPosition(5 + (80 + 5) * i, 5);
-			mainButton.onUp.callback = openGroup.bind(i); 
+			mainButton.onUp.callback = openGroup.bind(i);
 			mainButton.ID = i;
 			mainButton.scrollFactor.set();
 			mainButtons.add(mainButton);
-			
+
 			var grp = new FlxTypedGroup<FlxButton>();
 			grp.exists = false;
 			buttonGroups.add(grp);
-			
+
 			for (i => optionData in data.options) {
 				var button = new FlxButton(optionData.label);
 				button.setPosition(mainButton.x, mainButton.y + (i + 1) * 20);
-				//button.onUp.callback = onSelect.bind(data.label, label);
+				// button.onUp.callback = onSelect.bind(data.label, label);
 				button.onUp.callback = optionData.func;
 				button.ID = i;
 				button.scrollFactor.set();
-				grp.add(button);	
+				grp.add(button);
 			}
 		}
 	}
 
 	var _ignoreClosing = false;
+
 	override function update(elapsed:Float) {
 		super.update(elapsed);
 		if (FlxG.mouse.justReleased && curOpen != -1 && !_ignoreClosing)
@@ -4520,7 +4415,7 @@ private class HistoryDisplay extends FlxSpriteGroup {
 		titleBar.scrollFactor.set();
 		titleBar.y = -20;
 		add(titleBar);
-			
+
 		titleTxt = new FlxText(2, titleBar.y + titleBar.height / 2, 0, 'History');
 		titleTxt.scrollFactor.set();
 		titleTxt.y -= titleTxt.height / 2;
@@ -4536,13 +4431,7 @@ private class HistoryDisplay extends FlxSpriteGroup {
 			bgs[i] = bg;
 			add(bg);
 
-			var txt = new FlxText(
-				text_hPadding, 
-				bg.y, 
-				(uaWidth - text_hPadding - text_hPadding),
-				"", 
-				8
-			);
+			var txt = new FlxText(text_hPadding, bg.y, (uaWidth - text_hPadding - text_hPadding), "", 8);
 
 			txt.y += (uaHeight - txt.height) / 2;
 			txt.scrollFactor.set();
@@ -4576,26 +4465,31 @@ private class HistoryDisplay extends FlxSpriteGroup {
 		for (i in 1...txts.length + 1) {
 			var actionIdx = indices.length - i - scrollIdx;
 			var action:ChartingAction;
-			
+
 			if (actionIdx >= 0 && actionIdx < indices.length) {
 				actionIdx = indices[actionIdx];
 				action = utRay[actionIdx];
-			}else {
+			} else {
 				action = null;
 				actionIdx = -1;
 			}
 
 			var txtIdx = txts.length - i;
 			var txt = (txtIdx < 0) ? null : txts[txtIdx];
-			if (txt == null) continue;
+			if (txt == null)
+				continue;
 
 			var bg = bgs[txtIdx];
 			var action_reverted = actionIdx > curIdx;
 
-			if (action == null) bg.color = 0xFF383A46; // none
-			else if (actionIdx == curIdx) bg.color = 0xFF195BA0; // is current
-			else if (action_reverted) bg.color = 0xFF8C8C8C; // was reverted
-			else bg.color = 0xFF383A46; // is past
+			if (action == null)
+				bg.color = 0xFF383A46; // none
+			else if (actionIdx == curIdx)
+				bg.color = 0xFF195BA0; // is current
+			else if (action_reverted)
+				bg.color = 0xFF8C8C8C; // was reverted
+			else
+				bg.color = 0xFF383A46; // is past
 
 			txt.color = action_reverted ? 0xFF000000 : 0xFFFFFFFF;
 			txt.text = (action == null) ? " " : Std.string(action);
@@ -4608,10 +4502,10 @@ private class HistoryDisplay extends FlxSpriteGroup {
 
 		if (FlxG.keys.justPressed.V)
 			scrollChange--;
-		
+
 		if (FlxG.keys.justPressed.N)
 			scrollChange++;
-		
+
 		if (scrollChange != 0) {
 			scrollIdx += scrollChange;
 			updateDisplay();
@@ -4643,27 +4537,31 @@ private class HistoryDisplay extends FlxSpriteGroup {
 		windowBorder.update(elapsed);
 		titleBar.update(elapsed);
 		titleTxt.update(elapsed);
-		for (obj in bgs) obj.update(elapsed);
-		for (obj in txts) obj.update(elapsed);
+		for (obj in bgs)
+			obj.update(elapsed);
+		for (obj in txts)
+			obj.update(elapsed);
 	}
 
 	override function draw() {
 		windowBorder.draw();
 		titleBar.draw();
 		titleTxt.draw();
-		for (obj in bgs) obj.draw();
-		for (obj in txts) obj.draw();
+		for (obj in bgs)
+			obj.draw();
+		for (obj in txts)
+			obj.draw();
 	}
 
 	override function set_x(Value:Float):Float {
 		if (x != Value)
-			transformChildren(xTransform, Value - x);// offset
+			transformChildren(xTransform, Value - x); // offset
 		return x = Value;
 	}
 
 	override function set_y(Value:Float):Float {
 		if (y != Value)
-			transformChildren(yTransform, Value - y);// offset
+			transformChildren(yTransform, Value - y); // offset
 		return y = Value;
 	}
 
@@ -4674,7 +4572,7 @@ private class HistoryDisplay extends FlxSpriteGroup {
 private class ChangeMustHitSectionAction extends ChartingAction {
 	public var sectionNumber:Int;
 	public var adjustNotes:Bool;
-	
+
 	public function new(sectionNumber:Int, adjustNotes:Bool = true) {
 		this.sectionNumber = sectionNumber;
 		this.adjustNotes = adjustNotes;
@@ -4753,7 +4651,7 @@ private class SeparateSubEventAction extends AddEventNoteAction {
 	}
 
 	override function undo() {
-		//super.undo();
+		// super.undo();
 
 		_song.events.remove(eventData);
 
@@ -4809,7 +4707,7 @@ private class MoveSubEventAction extends ChartingAction {
 }
 
 private class RemoveSubEventAction extends RemoveEventNoteAction {
-	//var eventData:PsychEventNote;
+	// var eventData:PsychEventNote;
 	var subEventData:PsychSubEventData;
 	var subEventIdx:Int;
 
@@ -4820,12 +4718,12 @@ private class RemoveSubEventAction extends RemoveEventNoteAction {
 		if (subEventData == null)
 			throw 'Sub-Event data cannot be null for RemoveSubEventAction (Index was $subEventIdx)';
 
-		super(eventData);		
+		super(eventData);
 	}
 
 	override function redo() {
 		eventData.subEventsData.remove(subEventData);
-		
+
 		if (eventData.subEventsData.length == 0)
 			super.redo();
 		else {
@@ -4838,7 +4736,7 @@ private class RemoveSubEventAction extends RemoveEventNoteAction {
 		if (eventData.subEventsData.length == 0) {
 			eventData.subEventsData.push(subEventData);
 			super.undo();
-		}else {
+		} else {
 			eventData.subEventsData.insert(subEventIdx, subEventData);
 			instance.changeEventSelected(subEventIdx, true);
 			instance.doUpdateGridObjects = true;
@@ -4858,7 +4756,7 @@ private class AddNewSubEventAction extends ChartingAction {
 	public function new(eventData:PsychEventNote, index:Int = -1) {
 		if (eventData == null)
 			throw 'Event data cannot be null for AddNewSubEventAction';
-		
+
 		this.eventData = eventData;
 		this.subEventIdx = index < 0 ? eventData.subEventsData.length : index;
 		this.subEventData = ['', '', ''];
@@ -4900,7 +4798,7 @@ private class RemoveEventNoteAction extends ChartingAction {
 			instance.changeEventSelected();
 		}
 	}
-	
+
 	public function undo() {
 		_song.events.push(eventData);
 		instance.doUpdateGridObjects = true;
@@ -5027,10 +4925,7 @@ private class SelectNotesAction extends ChartingAction {
 	}
 
 	public function toString() {
-		return if (list.length > 0)
-			'Select ${list.length} Notes';
-		else
-			'Deselect Notes';
+		return if (list.length > 0) 'Select ${list.length} Notes'; else 'Deselect Notes';
 	}
 }
 
@@ -5044,17 +4939,19 @@ private class RemoveNoteAction extends NoteAction {
 		this.wasSelected = instance.selectedNotes.contains(noteData);
 		super();
 	}
-		
+
 	public function redo() {
 		getSection(sectionNumber).sectionNotes.remove(noteData);
-		if (wasSelected) instance.selectedNotes.remove(noteData);
+		if (wasSelected)
+			instance.selectedNotes.remove(noteData);
 		instance.doUpdateGridObjects = true;
 		instance.doUpdateNoteUI = true; // selected notes were changed
 	}
 
 	public function undo() {
 		getSection(sectionNumber).sectionNotes.push(noteData);
-		if (wasSelected) instance.selectedNotes.add(noteData);
+		if (wasSelected)
+			instance.selectedNotes.add(noteData);
 		instance.doUpdateGridObjects = true;
 		instance.doUpdateNoteUI = true;
 	}
@@ -5071,18 +4968,17 @@ private class AddNoteAction extends NoteAction {
 	var previousNoteType:String;
 	var previousSelected:NoteSelection;
 
-	public function new(sectionNumber:Int, noteData:NoteData)
-	{
+	public function new(sectionNumber:Int, noteData:NoteData) {
 		this.noteData = noteData;
 		this.sectionNumber = sectionNumber;
 		this.newSelected = new NoteSelection([noteData]);
 		this.previousSelected = instance.selectedNotes;
 		super();
 	}
-	
+
 	public function redo() {
 		getSection(sectionNumber).sectionNotes.push(noteData);
-		
+
 		instance.selectedNotes = newSelected;
 		instance.colorSine = 0.0;
 		instance.doUpdateNoteUI = true;
@@ -5092,7 +4988,7 @@ private class AddNoteAction extends NoteAction {
 
 	public function undo() {
 		getSection(sectionNumber).sectionNotes.remove(noteData);
-		
+
 		instance.selectedNotes = previousSelected;
 		instance.colorSine = 0.0;
 		instance.doUpdateNoteUI = true;
@@ -5193,7 +5089,7 @@ private class DynamicAction extends ChartingAction {
 **/
 private class GroupAction extends ChartingAction {
 	final name:String;
-	
+
 	public function new(name:String, actions:Array<ChartingAction>) {
 		if (actions.length > 1) {
 			this.name = name;
@@ -5205,6 +5101,7 @@ private class GroupAction extends ChartingAction {
 
 	// This Action only serves as an eof type of thing lol
 	public function redo() {}
+
 	public function undo() {}
 
 	public function toString()
@@ -5213,27 +5110,28 @@ private class GroupAction extends ChartingAction {
 
 private class NonAction extends ChartingAction {
 	var description:String;
-	
+
 	public function new(description:String) {
 		this.description = description;
 		super();
 	}
 
 	public function undo() {}
+
 	public function redo() {}
+
 	public function toString()
 		return description;
 }
 
-private abstract class ChartingAction
-{
-	/** 
-		Actions with `silent` set to `true` won't show up on the history display.  
+private abstract class ChartingAction {
+	/**
+		Actions with `silent` set to `true` won't show up on the history display.
 		Silent Actions shouldn't be the last done action, if the action after it is undone, this action will be undone too.
 		Similiarly, redoing a silent Action will also redo the Action after it.
 	**/
 	public var silent:Bool = false;
-	
+
 	/** Apply the effects of this action **/
 	abstract public function redo():Void;
 
@@ -5244,11 +5142,13 @@ private abstract class ChartingAction
 		instance.pushAction(this);
 
 	////
-	public var instance(get, never):ChartingState; 
+	public var instance(get, never):ChartingState;
+
 	@:noCompletion inline function get_instance():ChartingState
 		return ChartingState.instance;
 
-	public var _song(get, never):SwagSong; 
+	public var _song(get, never):SwagSong;
+
 	@:noCompletion inline function get__song():SwagSong
 		return instance._song;
 

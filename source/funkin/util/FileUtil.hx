@@ -3,12 +3,10 @@ package funkin.util;
 import haxe.io.Path;
 import haxe.io.Bytes;
 import flixel.util.typeLimit.OneOfTwo;
-
 #if sys
 import sys.io.File;
 import sys.FileSystem;
 #end
-
 #if linc_filedialogs
 import filedialogs.FileDialogs;
 #else
@@ -23,7 +21,7 @@ class FileUtil {
 		Normalize a path to be used by the the file system.
 
 		On Windows, slashes `/` are replaced by backslashes `\`
-		
+
 		If `path` is `null`, or if the resulting path doesn't exist, the current working directory is returned.
 
 		@param path File path, can be relative or absolute.
@@ -35,10 +33,11 @@ class FileUtil {
 			return Sys.getCwd();
 		if (!Path.isAbsolute(path))
 			path = Path.normalize(Path.addTrailingSlash(Sys.getCwd()) + path);
-		
+
 		if (!FileSystem.exists(Path.directory(path)))
 			path = Sys.getCwd();
-		#if windows else
+		#if windows
+		else
 			path = path.replace('/', '\\');
 		#end
 
@@ -51,14 +50,16 @@ class FileUtil {
 	public static function safeSaveFile(path:String, content:OneOfTwo<String, Bytes>):Bool {
 		#if sys
 		try {
+			#if android
+			path = Main.MOBILE_STORAGE_PATH + "/" + path;
+			#end
 			FileSystem.createDirectory(Path.directory(path));
 			if (content is Bytes)
 				File.saveBytes(path, content);
 			else
 				File.saveContent(path, content);
 			return true;
-		}
-		catch(e) {
+		} catch (e) {
 			final errMsg:String = 'Error while trying to save the file: ${Std.string(e).replace('\n', ' ')}';
 			trace(errMsg);
 		}
@@ -66,63 +67,80 @@ class FileUtil {
 
 		return false;
 	}
-	
-	public static function showOpenDialog(title:String = "Open File", ?defaultPath:String, ?filters:Array<String>, ?onOpen:(bytes:Bytes)->Void, ?onSelect:(path:String)->Void, ?onCancel:Void->Void):Void {
+
+	public static function showOpenDialog(title:String = "Open File", ?defaultPath:String, ?filters:Array<String>, ?onOpen:(bytes:Bytes) -> Void,
+			?onSelect:(path:String) -> Void, ?onCancel:Void->Void):Void {
 		final filters = _filefilters(filters);
 		final defaultPath = getSystemPath(defaultPath);
 		#if linc_filedialogs
 		final files:Array<String> = FileDialogs.open_file(title, cast defaultPath, cast filters, Option.None);
-		if (onSelect != null) onSelect(files[0]);
+		if (onSelect != null)
+			onSelect(files[0]);
 		if (files.length == 0) {
-			if (onCancel != null) onCancel();
-		}else {
-			if (onOpen != null) onOpen(File.getBytes(files[0]));
+			if (onCancel != null)
+				onCancel();
+		} else {
+			if (onOpen != null)
+				onOpen(File.getBytes(files[0]));
 		}
 		#else
 		final dialog:FileDialog = new FileDialog();
-		if (onOpen != null) dialog.onOpen.add(onOpen);
-		if (onCancel != null) dialog.onCancel.add(onCancel);
-		if (onSelect != null) dialog.onSelect.add(onSelect);
+		if (onOpen != null)
+			dialog.onOpen.add(onOpen);
+		if (onCancel != null)
+			dialog.onCancel.add(onCancel);
+		if (onSelect != null)
+			dialog.onSelect.add(onSelect);
 		dialog.browse(OPEN, filters, defaultPath, title);
 		Sys.sleep(0.5); // sleep to prevent dialogs sometimes not opening if opened in quick succession
 		#end
 	}
 
-	public static function showOpenMultipleDialog(title:String = "Open Files", ?defaultPath:String, ?filters:Array<String>, ?onSelect:(paths:Array<String>)->Void, ?onCancel:Void->Void):Void {
+	public static function showOpenMultipleDialog(title:String = "Open Files", ?defaultPath:String, ?filters:Array<String>,
+			?onSelect:(paths:Array<String>) -> Void, ?onCancel:Void->Void):Void {
 		final filters = _filefilters(filters);
 		final defaultPath = getSystemPath(defaultPath);
 		#if linc_filedialogs
 		final files:Array<String> = FileDialogs.open_file(title, cast defaultPath, cast filters, Option.Multiselect);
 		if (files.length == 0) {
-			if (onCancel != null) onCancel();
-		}else {
-			if (onSelect != null) onSelect(files);
+			if (onCancel != null)
+				onCancel();
+		} else {
+			if (onSelect != null)
+				onSelect(files);
 		}
 		#else
 		final dialog:FileDialog = new FileDialog();
-		if (onCancel != null) dialog.onCancel.add(onCancel);
-		if (onSelect != null) dialog.onSelectMultiple.add(onSelect);
+		if (onCancel != null)
+			dialog.onCancel.add(onCancel);
+		if (onSelect != null)
+			dialog.onSelectMultiple.add(onSelect);
 		dialog.browse(OPEN_MULTIPLE, filters, defaultPath, title);
 		Sys.sleep(0.5); // sleep to prevent dialogs sometimes not opening if opened in quick succession
 		#end
 	}
 
-	public static function showSaveDialog(content:OneOfTwo<String, Bytes>, title:String = "Save File", ?defaultPath:String, ?filters:Array<String>, ?onSave:(path:String)->Void, ?onCancel:Void->Void):Void {
+	public static function showSaveDialog(content:OneOfTwo<String, Bytes>, title:String = "Save File", ?defaultPath:String, ?filters:Array<String>,
+			?onSave:(path:String) -> Void, ?onCancel:Void->Void):Void {
 		final filters = _filefilters(filters);
 		final defaultPath = getSystemPath(defaultPath);
 		#if linc_filedialogs
 		final savePath:String = FileDialogs.save_file(title, cast defaultPath, cast filters);
 		if (savePath.length == 0) {
-			if (onCancel != null) onCancel();
-		}else {
+			if (onCancel != null)
+				onCancel();
+		} else {
 			var success:Bool = safeSaveFile(savePath, content);
-			if (success && onSave != null) onSave(savePath);
+			if (success && onSave != null)
+				onSave(savePath);
 		}
 		#else
 		final dialog:FileDialog = new FileDialog();
 		dialog.onSelect.add((f) -> safeSaveFile(f, content));
-		if (onCancel != null) dialog.onCancel.add(onCancel);
-		if (onSave != null) dialog.onSelect.add(onSave);
+		if (onCancel != null)
+			dialog.onCancel.add(onCancel);
+		if (onSave != null)
+			dialog.onSelect.add(onSave);
 		dialog.browse(SAVE, filters, defaultPath, title);
 		Sys.sleep(0.5); // sleep to prevent dialogs sometimes not opening if opened in quick succession
 		#end
@@ -132,22 +150,22 @@ class FileUtil {
 	private static inline function _filefilters(?filters:Array<String>) {
 		#if linc_filedialogs
 		return filters ?? [];
-		#else		
+		#else
 		if (filters == null)
 			return null;
 
 		final goodFilters:Array<String> = [];
 
 		for (i in 0...Math.floor(filters.length / 2))
-			goodFilters.push(filters[i*2+1].replace("*.", "").replace(";", ","));
-		
+			goodFilters.push(filters[i * 2 + 1].replace("*.", "").replace(";", ","));
+
 		return goodFilters.join(";");
 		#end
 	}
 
 	#if sys
 	/**
-		Returns the absolute path where `FlxSave` data gets saved.  
+		Returns the absolute path where `FlxSave` data gets saved.
 	**/
 	public static function getFlxSavePath():String {
 		// Fuck FlxSave for not making their shit accessible
@@ -155,20 +173,21 @@ class FileUtil {
 		var path = meta["company"];
 		if (path == null || path.length == 0)
 			path = "HaxeFlixel";
-		else @:privateAccess
+		else
+			@:privateAccess
 			path = flixel.util.FlxSave.validate(path);
-		return Path.normalize('${lime.system.System.applicationStorageDirectory}/../../../$path');	
+		return Path.normalize('${lime.system.System.applicationStorageDirectory}/../../../$path');
 	}
 	#end
 
-	/** 
-		Get the current date as a valid file name  
+	/**
+		Get the current date as a valid file name
 		Because you can't use : in file names
 	**/
 	public static inline function getDateFileName():String {
 		return DateTools.format(Date.now(), "%Y.%m.%d %H.%M.%S");
 	}
-	
+
 	/**
 		Get the Date of a file name generated by `getDateFileName`
 	**/

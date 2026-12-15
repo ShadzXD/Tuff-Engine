@@ -14,16 +14,18 @@ class PackManager {
 	public static var currentPackId(default, set):String = '';
 	public static var currentPack(default, set):Pack = null;
 
-	/** 
-		The currently active pack, its dependencies and global packs.  
+	/**
+		The currently active pack, its dependencies and global packs.
 		Updated whenever `currentPackId` is changed.
 	**/
 	public static var readList:Array<Pack> = [];
 
 	/** Map `[pack.id => pack]` of loaded packs **/
 	public static var packMap:Map<String, Pack> = [];
+
 	/** List of loaded packs id's, in loading order **/
 	public static var packList:Array<String> = [];
+
 	/** List of global packs id's, in loading order **/
 	public static var globalPacks:Array<Pack> = [];
 
@@ -32,30 +34,29 @@ class PackManager {
 
 	/** Dictates which packs and in which order they're added **/
 	public static var entries = new EntryList();
-	// TODO: "profiles" so that I don't have to make copies of the content folder :P
 
+	// TODO: "profiles" so that I don't have to make copies of the content folder :P
 	#if true
 	public static function refreshReadList() {
 		readList.resize(0);
 
 		for (pack in globalPacks)
 			readList.push(pack);
-		
+
 		if (currentPack != null) {
 			for (id in currentPack.dependencies) {
 				var pack = packMap.get(id);
 				if (pack != null)
 					readList.push(pack);
 			}
-				
+
 			readList.push(currentPack);
 		}
 		readList.reverse();
-		//trace('readList: $readList');
+		// trace('readList: $readList');
 	}
 
-	public static function reloadPackList()
-	{
+	public static function reloadPackList() {
 		//// Unload packs
 		for (id in packList)
 			packMap.get(id)?.unload();
@@ -94,7 +95,7 @@ class PackManager {
 				pack.loadException = '';
 				pack.load();
 				pack.active = pack.loadException.length == 0;
-			}catch(e) {
+			} catch (e) {
 				var e = Std.string(e);
 				var cs = CrashHandler.callstackToString(haxe.CallStack.exceptionStack());
 				pack.loadException = '$e\n$cs';
@@ -106,7 +107,7 @@ class PackManager {
 		for (pack in loadList) {
 			if (!pack.active)
 				continue;
-			
+
 			for (dependencyId in pack.dependencies) {
 				if (!allPacks.exists(dependencyId))
 					pack.loadException = 'Dependency "$dependencyId" is not present!';
@@ -122,7 +123,7 @@ class PackManager {
 				continue;
 			}
 
-			if (pack.runsGlobally) 
+			if (pack.runsGlobally)
 				globalPacks.push(pack);
 			packList.push(pack.id);
 		}
@@ -148,17 +149,17 @@ class PackManager {
 
 	private static function getModdedPacks():Array<Pack> {
 		var modPacks = [];
-		
+
 		#if MODS_ALLOWED
 		reloadEntries();
 		for (entry in entries) {
-			//if (entry.enabled)
+			// if (entry.enabled)
 			{
 				var pack = #if USING_MOONCHART if (entry.id == "moonchart")
 					new MoonchartFolder(entry.id, '$CONTENT_PATH/${entry.id}');
-				else #end					
-					new ContentFolder(entry.id, '$CONTENT_PATH/${entry.id}');
-				
+				else #end
+				new ContentFolder(entry.id, Paths.trollMobileFolder() + '$CONTENT_PATH/${entry.id}');
+
 				modPacks.push(pack);
 			}
 		}
@@ -172,8 +173,8 @@ class PackManager {
 	public static function reloadEntries() {
 		var folderList:Array<String> = [];
 
-		for (folderName in Paths.readDirectory(CONTENT_PATH)) {
-			var folderPath = '$CONTENT_PATH/$folderName';
+		for (folderName in Paths.readDirectory(Paths.trollMobileFolder() + CONTENT_PATH)) {
+			var folderPath = Paths.trollMobileFolder() + '$CONTENT_PATH/$folderName';
 			if (Paths.isDirectory(folderPath))
 				folderList.push(folderName);
 		};
@@ -182,7 +183,8 @@ class PackManager {
 		trace('Entry list $entries');
 
 		//// Remove entries for non-existent content folders
-		while (entries.array.remove(null)) trace("wtf");
+		while (entries.array.remove(null))
+			trace("wtf");
 		for (i => entry in entries) {
 			if (!folderList.contains(entry.id)) {
 				trace('Folder for entry "${entry.id}" does not exist! Removing...');
@@ -201,7 +203,7 @@ class PackManager {
 
 		return;
 	}
-	
+
 	#if sys
 	private static inline function readEntryList():Void {
 		var path:String = getEntryListSavePath();
@@ -212,18 +214,17 @@ class PackManager {
 	public static inline function flushEntryList():Void {
 		FileUtil.safeSaveFile(getEntryListSavePath(), entries.stringify());
 	}
-	
+
 	inline static function getEntryListSavePath():String {
 		return FileUtil.getFlxSavePath() + '/packList.txt';
-	} 
+	}
 	#end
 	#end
-
 	////
 	static function set_currentPackId(v:String) {
 		if (v.length == 0) {
 			currentPack = null;
-		}else {
+		} else {
 			currentPack = packMap.get(v);
 			if (currentPack == null) {
 				trace('WARNING: currentPackId was set to a non-existant pack: "$v"');
@@ -246,13 +247,15 @@ class PackManager {
 }
 
 // aura
+
 @:forward(length, iterator, keyValueIterator)
 abstract EntryList(Array<PackEntry>) {
 	public function new() {
 		this = [];
 	}
 
-	public var array(get, never):Array<PackEntry>; 
+	public var array(get, never):Array<PackEntry>;
+
 	inline function get_array()
 		return this;
 
@@ -271,7 +274,7 @@ abstract EntryList(Array<PackEntry>) {
 				r = true;
 				break;
 			}
-		} 
+		}
 		return r;
 	}
 
@@ -282,7 +285,7 @@ abstract EntryList(Array<PackEntry>) {
 		for (rawEntry in str.split('\n')) {
 			if (rawEntry.length == 0)
 				continue;
-			
+
 			var entry = PackEntry.fromString(rawEntry);
 			if (hasEntry(entry.id)) {
 				trace('WARNING: Duplicate entry found for ${entry.id}, skipping');
@@ -304,7 +307,7 @@ abstract EntryList(Array<PackEntry>) {
 }
 
 /**
-	Represents an entry in the pack list save.  	
+	Represents an entry in the pack list save.
 **/
 abstract PackEntry(haxe.ds.Vector<String>) {
 	public var id(get, never):String;
@@ -317,14 +320,15 @@ abstract PackEntry(haxe.ds.Vector<String>) {
 	}
 
 	/**
-		Parses a `PackEntry` from a String.  
+		Parses a `PackEntry` from a String.
 		Format: `"id=enabled"` (e.g. `"myMod=1"` or `"anotherMod=0"`)
 		@param str The String to parse.
 		@returns A `PackEntry` instance, or `null` if the String couldn't be parsed.
 	**/
 	public static function fromString(str:String):Null<PackEntry> {
 		var splitIdx = str.lastIndexOf('=');
-		if (splitIdx == -1) return null;
+		if (splitIdx == -1)
+			return null;
 		var id:String = str.substring(0, splitIdx);
 		var enabled:Bool = str.substring(splitIdx + 1) == "1";
 		return new PackEntry(id, enabled);
@@ -337,8 +341,12 @@ abstract PackEntry(haxe.ds.Vector<String>) {
 	public function toString():String
 		return '${this.get(0)}=${this.get(1)}';
 
-	function get_id():String return this.get(0);
-	function get_enabled():Bool return this.get(1) == "1";
+	function get_id():String
+		return this.get(0);
+
+	function get_enabled():Bool
+		return this.get(1) == "1";
+
 	function set_enabled(value:Bool):Bool {
 		this.set(1, value ? "1" : "0");
 		return value;
