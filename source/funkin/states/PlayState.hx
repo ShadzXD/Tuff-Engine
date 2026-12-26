@@ -1767,25 +1767,19 @@ class PlayState extends MusicBeatState {
 		var offset:Float = ClientPrefs.noteOffset - offset;
 		for (section in noteData) {
 			callOnScripts("onSectionGenerate", [section]);
-			for (noteData in section.sectionNotes) {
-				var daStrumTime:Float = noteData.strumTime;
-				var realColumn:Int = noteData.column;
-				var mustPress:Bool = realColumn < keyCount;
-				var fieldIndex:Int = Math.floor(realColumn / keyCount);
+			for (data in section.sectionNotes) {
+				var daStrumTime:Float = data.strumTime;
+				var fieldIndex:Int = Math.floor(data.column / keyCount);
 
-				var daColumn:Int = realColumn % keyCount;
-				var susSegments:Int = Math.round(noteData.sustainLength / Conductor.stepCrochet) - 1;
+				var daColumn:Int = data.column % keyCount;
+				var susSegments:Int = Math.round(data.sustainLength / Conductor.stepCrochet) - 1;
 				var prevNote:Note = (notes.length > 0) ? notes[notes.length - 1] : null;
-				var daType:String = noteData.noteType;
+				var daType:String = data.noteType;
 
-				var swagNote:Note = new Note(daStrumTime, daColumn, prevNote, fieldIndex, noteData.sustainLength > 0 ? HEAD : TAP, false, hudSkin);
+				var swagNote:Note = new Note(daStrumTime, daColumn, prevNote, fieldIndex, data.sustainLength > 0 ? HEAD : TAP, false, hudSkin);
 				swagNote.strumTime += offset;
 				swagNote.visualTime = getNoteInitialTime(swagNote.strumTime);
-				swagNote.realColumn = realColumn;
-				swagNote.mustPress = mustPress;
-				swagNote.sustainLength = Math.max(0,
-					noteData.sustainLength <= Conductor.stepCrotchet ? noteData.sustainLength : (susSegments +
-						1) * Conductor.stepCrotchet); // +1 because hold end
+				swagNote.sustainLength = Math.max(0, data.sustainLength <= Conductor.stepCrotchet ? data.sustainLength : (susSegments + 1) * Conductor.stepCrotchet); // +1 because hold end
 				swagNote.ID = notes.length;
 
 				////
@@ -1793,7 +1787,7 @@ class PlayState extends MusicBeatState {
 					swagNote.characterHitAnimSuffix = '-alt';
 					swagNote.characterMissAnimSuffix = '-altmiss';
 				}
-				swagNote.gfNote = section.gfSection && (section.mustHitSection ? (realColumn < keyCount) : (realColumn >= keyCount));
+				swagNote.gfNote = section.gfSection && (section.mustHitSection ? (data.column < keyCount) : (data.column >= keyCount));
 				swagNote.noteType = daType;
 				swagNote.field ??= (swagNote.fieldIndex >= 0) ? playfields[swagNote.fieldIndex] : null;
 
@@ -1819,8 +1813,6 @@ class PlayState extends MusicBeatState {
 						hudSkin);
 					sustainNote.strumTime += offset;
 					sustainNote.visualTime = getNoteInitialTime(sustainNote.strumTime);
-					sustainNote.realColumn = realColumn;
-					swagNote.mustPress = mustPress;
 					sustainNote.ID = notes.length;
 
 					sustainNote.characterHitAnimSuffix = swagNote.characterHitAnimSuffix;
