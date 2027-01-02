@@ -65,9 +65,6 @@
 	<!--Remove if you don't want to use FlxAnimate-->
 	<define name="USING_FLXANIMATE" />
 
-	<!--Remove if you don't want to use Textbox-->
-	<!--define name="USING_TEXTBOX"-->
-
 	<!--Remove if you don't want to use Moonchart, which allows usage of chart formats from other rhythm games and fnf engines-->
 	<define name="USING_MOONCHART" if="native MODS_ALLOWED" />
 

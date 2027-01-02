@@ -7,10 +7,6 @@ import flixel.util.FlxColor;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.util.FlxTimer;
 import funkin.scripts.*;
-#if USING_TEXTBOX
-import textbox.Settings;
-import textbox.Textbox;
-#end
 
 typedef DialogueFile = {
 	var dialogue:Array<DialogueLine>;
@@ -27,7 +23,6 @@ typedef DialogueLine = {
 	var box_animation:String;
 }
 
-// todo::: add support for scripting events within the dialogue system, smntg like how vs cord does it would be good!!!!! imppP!!!!
 // also i think just Dialogue would be a better name for this
 class DialogueBox extends FlxTypedGroup<FlxBasic> {
 	/** Duration until the first dialogue box appears. **/
@@ -36,8 +31,7 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 	/** Duration until the dialogue box gets destroyed **/
 	public var outroDelay:Float = 1;
 
-	/** Whether the player is able to progress the dialogue. **/
-	// todo: rename this, not at home rn im jus spitballing stuff i need to do
+	/** Whether the player is able to progress to the next dialogue line. **/
 	public var canProgressDialogue:Bool = false;
 
 	/** Variable that allows you to keep all characters on screen if needed. **/
@@ -50,9 +44,8 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 
 	public var dialogueFile:DialogueFile;
 
-	var dialogueText:Dynamic;
+	var dialogueText:FlxTypeText;
 
-	// mayb rename this?
 	var box:DialogueBoxSprite;
 
 	// maybe this should be an array? or better yet ur able to specify multiple characters with a comma, i think thats better actually
@@ -94,25 +87,12 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 		add(box);
 
 		box?.script?.call("onCreate");
-		#if USING_TEXTBOX
-		var settings:Settings = {
-			font: Paths.font(box.font),
-			fontSize: getTextSize(-1),
-			textFieldWidth: box.textWidth,
-			color: FlxColor.fromString(box.textColor),
-			numLines: 3,
-			charactersPerSecond: getTextSpeed()
-		};
-		dialogueText = new Textbox(box.textOffsets[0], box.textOffsets[1], settings);
-		// dialogueText.setText();
-		#else
+	
 		dialogueText = new FlxTypeText(box.textOffsets[0], box.textOffsets[1], box.textWidth, '', getTextSize(-1));
-
 		dialogueText.setFormat(Paths.font(box.font), getTextSize(-1), FlxColor.fromString(box.textColor));
 
 		dialogueText.borderSize = box.shadowWidth;
 		dialogueText.completeCallback = finishLine;
-		#end
 		dialogueText.antialiasing = box.antialiasing;
 
 		add(dialogueText);
@@ -165,22 +145,15 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 	}
 
 	public function progress() {
-		trace('trying to progress');
+		//trace('trying to progress');
 		if (!canProgressDialogue)
 			return;
-		#if USING_TEXTBOX
-		if (finishedLine) {
-			curLine++;
-			createNewLine();
-		}
-		#else
 		if (finishedLine) {
 			curLine++;
 			createNewLine();
 		} else {
 			skipCurLine();
 		}
-		#end
 	}
 
 	/**
@@ -188,9 +161,7 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 	 */
 	function skipCurLine() {
 		box?.script?.call("onSkipLine");
-		#if !USING_TEXTBOX
 		dialogueText.skip();
-		#end
 	}
 
 	/**
@@ -231,16 +202,10 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 		curCharacter = characters[curChar];
 		curCharacter.animation.play(curDialogueLine.character_anim);
 		getTextSound();
-		// dialogueText.size = getTextSize(curDialogueLine.text_size);
-		#if USING_TEXTBOX
-		dialogueText.setText(curDialogueLine.text);
-		dialogueText.bring();
-		#else
-		// dialogueText.size = getTextSize(curDialogueLine.text_size);
+		dialogueText.size = getTextSize(curDialogueLine.text_size);
 
 		dialogueText.resetText(curDialogueLine.text);
 		dialogueText.start(curDialogueLine.text_speed);
-		#end
 		box?.script?.call("onStartLinePost");
 		script?.call("onStartLinePost");
 	}
@@ -284,7 +249,6 @@ class DialogueBox extends FlxTypedGroup<FlxBasic> {
 	/**
 	 * Function that retrieves text sound.
 	 * If all fields are empty, will not play a sound.
-	 * todo: add support for textbox sounds..... scary...
 	 */
 	private function getTextSound() {
 		var dialogueTalkSound:Array<String> = null;

@@ -98,13 +98,6 @@
             "dir": null,
             "ref": "main",
             "url": "https://github.com/dazKind/linc_filedialogs"
-        },
-        {
-            "name": "textbox",
-            "type": "git",
-            "dir": null,
-            "ref": "main",
-            "url": "https://github.com/ShadzXD/Textbox"
         }
     ]
 }
